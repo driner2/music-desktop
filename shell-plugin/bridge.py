@@ -7,6 +7,8 @@ stdout: one JSON line whenever something changes
    "title": "...", "artist": "...", "album": "...", "cover": "/path.jpg",
    "pos": 61234, "total": 245000, "shuffle": "off", "repeat": "None",
    "volume": 70,                      MusicBee's own volume 0..100 (-1 unknown)
+   "lyrics": "...",                   the playing song's text ("" if none), timed
+                                      [mm:ss.xx] lines (LRC) when available
    "accent": "#e0a040",           the cover's main colour (rays, rings)
    "palette": ["#..", ...],       4 vivid colours of the cover (screen frame)
    "prev": [{"position": 11, "title": "...", "artist": "...", "cover": "/p.jpg",
@@ -180,6 +182,63 @@ def save_accents():
         pass
 
 
+class Lyrics:
+    """Timed (LRC) lyrics from LRCLIB (lrclib.net, free, no key), fetched in
+    one worker thread and cached in CACHE/lyrics ("" = none found). Only the
+    artist, title and length are sent."""
+
+    URL = "https://lrclib.net/api/search?"
+
+    def __init__(self, on_ready):
+        self.on_ready = on_ready
+        self.jobs = queue.Queue()
+        self.known = {}                # key -> text ("" none), None while fetching
+        self.dir = os.path.join(CACHE, "lyrics")
+        os.makedirs(self.dir, exist_ok=True)
+        threading.Thread(target=self.work, daemon=True).start()
+
+    def get(self, artist, title, total_ms):
+        """Cached timed lyrics, "" if none; queues a lookup the first time."""
+        if not title:
+            return ""
+        key = hashlib.sha1(("%s\0%s" % (artist.lower(), title.lower())).encode()).hexdigest()[:20]
+        if key not in self.known:
+            path = os.path.join(self.dir, key + ".lrc")
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    self.known[key] = fh.read()
+            except OSError:
+                self.known[key] = None
+                self.jobs.put((key, path, artist, title, total_ms / 1000))
+        return self.known[key] or ""
+
+    def work(self):
+        import urllib.parse, urllib.request
+        while True:
+            key, path, artist, title, dur = self.jobs.get()
+            q = urllib.parse.urlencode({"track_name": title, "artist_name": artist})
+            req = urllib.request.Request(self.URL + q, headers={"User-Agent": "musicbee-desktop-widget"})
+            try:
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    found = json.loads(r.read(2_000_000))
+            except (OSError, ValueError):
+                self.known.pop(key, None)  # offline: try again on the next emit
+                time.sleep(30)
+                continue
+            hits = [h for h in found if isinstance(h, dict) and isinstance(h.get("syncedLyrics"), str)
+                    and h["syncedLyrics"].strip()] if isinstance(found, list) else []
+            if dur > 0:                    # the version closest in length
+                hits.sort(key=lambda h: abs((h.get("duration") or 0) - dur))
+            text = hits[0]["syncedLyrics"][:20000] if hits else ""
+            try:
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            except OSError:
+                pass
+            self.known[key] = text
+            self.on_ready()
+
+
 class Covers:
     """Extracts neighbour covers in one worker thread; calls back when done."""
 
@@ -307,6 +366,7 @@ class Bridge:
         self.inbuf = b""
         self.wake_r, self.wake_w = os.pipe()
         self.covers = Covers(lambda: os.write(self.wake_w, b"."))
+        self.lyrics = Lyrics(lambda: os.write(self.wake_w, b"."))
 
     # ---------------------------------------------------------------- output
     def neighbours(self):
@@ -416,6 +476,11 @@ class Bridge:
                    "playing": s.get("state") == "Playing",
                    "title": s.get("title", ""), "artist": s.get("artist", ""),
                    "album": s.get("album", ""), "cover": s.get("cover", ""),
+                   # MusicBee's own text when it is timed, else LRCLIB's, else
+                   # MusicBee's plain text
+                   "lyrics": (s.get("lyrics", "") if "[" in s.get("lyrics", "")[:200] else
+                              self.lyrics.get(s.get("artist", ""), s.get("title", ""), s.get("total", 0))
+                              or s.get("lyrics", "")),
                    "accent": accent(s.get("cover", "")),
                    "palette": palette(s.get("cover", "")),
                    "pos": s.get("pos", 0), "total": s.get("total", 0),
@@ -537,7 +602,9 @@ class Bridge:
             self.send("pong", "")
         elif ctx == "nowplayingtrack" and isinstance(data, dict):
             st.update(artist=clip(data.get("artist")), title=clip(data.get("title")),
-                      album=clip(data.get("album")), path=clip(data.get("path"), 1000), pos=0)
+                      album=clip(data.get("album")), path=clip(data.get("path"), 1000), pos=0,
+                      lyrics="")
+            self.send("nowplayinglyrics", None)
             self.shift = 0                    # a new song: the list shows its neighbours again
             self.next_poll = time.monotonic()
             if self.loading is None:          # and the queue may have grown meanwhile
@@ -565,6 +632,11 @@ class Bridge:
             st["repeat"] = data
         elif ctx == "nowplayingcover":
             self.save_cover(data)
+        elif ctx == "nowplayinglyrics":
+            text = data.get("lyrics") if isinstance(data, dict) else data
+            text = text.replace("\r\n", "\n").strip() if isinstance(text, str) else ""
+            # the plugin answers with a status line while there are none
+            st["lyrics"] = "" if text in ("Lyrics Not Found", "Retrieving Lyrics") else clip(text, 20000)
         elif ctx == "nowplayingposition" and isinstance(data, dict):
             cur, tot = data.get("current"), data.get("total")
             if isinstance(cur, (int, float)) and isinstance(tot, (int, float)):

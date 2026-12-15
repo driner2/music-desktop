@@ -27,6 +27,15 @@ Item {
   id: root
 
   property var shell: null
+
+  // A live wallpaper (ascii-wall) suspends the shell's wallpaper, and the
+  // shell then opens a clear full-screen click layer on the bottom layer.
+  // Mapped after our windows, it sits above them and eats their clicks.
+  // ascii-wall then calls `restack` (IPC), and our windows are shut and
+  // reopened, which puts them back on top.
+  property bool restacking: false
+  Timer { id: restackStart; interval: 10; onTriggered: { root.restacking = true; restackEnd.restart() } }
+  Timer { id: restackEnd; interval: 80; onTriggered: root.restacking = false }
   property var manifest: null
 
   function localPath(name) {
@@ -113,6 +122,7 @@ Item {
 
   ShellIpc {
     target: "mikhail.musicbee-desktop"
+    function restack(): string { restackStart.restart(); return "ok" }
 
     function hideOnWindows(state: string): string {
       if (state === "on") root.setHideOnWindows(true)
@@ -140,6 +150,7 @@ Item {
   property string title: ""
   property string artist: ""
   property string cover: ""
+  property string lyrics: ""
   property real pos: 0
   property real total: 0
   property string shuffle: "off"
@@ -186,6 +197,7 @@ Item {
     root.title = String(d.title || "")
     root.artist = String(d.artist || "")
     root.cover = String(d.cover || "")
+    root.lyrics = String(d.lyrics || "")
     if (/^#[0-9a-fA-F]{6}$/.test(String(d.accent || ""))) root.accent = d.accent
     if (Array.isArray(d.palette) && d.palette.length === 4
         && d.palette.every(function(c) { return /^#[0-9a-fA-F]{6}$/.test(String(c)) })) {

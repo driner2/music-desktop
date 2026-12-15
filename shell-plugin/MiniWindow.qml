@@ -82,7 +82,7 @@ PanelWindow {
   // Mapped just after the centre widget, so it stacks above it where they meet.
   // set per screen by Desktop.qml
   property bool on: false
-  visible: !!desk && on
+  visible: !!desk && on && !desk.restacking
   color: "transparent"
   WlrLayershell.namespace: "mikhail-musicbee-mini"
   WlrLayershell.layer: WlrLayer.Bottom

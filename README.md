@@ -9,7 +9,9 @@ music frame glows round the screen:
 
 - **In the centre:** the playing album cover as a circle, ringed by 240 rays.
   They react to the music (via [cava](https://github.com/karlstav/cava)) and
-  turn slowly while a song plays.
+  turn slowly while a song plays. Right-click it for the song's lyrics on the
+  cover's colour, synced like a karaoke: the sung line fills with colour letter
+  by letter in the middle, the rest fades out towards the edges.
 - **Round the screen (optional):** a soft fog of colour along the screen edges.
   It swells with the bass and rolls in waves to the beat, strong at the edge
   and fading to clear inwards. It sits above the windows but lets every click
@@ -30,6 +32,7 @@ song changes.
 | Play / pause | Click the record |
 | Move through the song | Scroll on the record (5 s a notch), or grab it and turn it (one turn = 30 s) |
 | Change MusicBee's volume | Scroll on the centre cover (2 % a notch); a ring and the percentage show while it changes |
+| Lyrics instead of the centre cover | Right-click the centre cover (again for the cover); scroll to look through them, they follow the song again after 4 s |
 | Music frame round the screen on/off | Click the centre cover, or `omarchy-shell mikhail.musicbee-desktop frame on\|off\|toggle` |
 | Hide the widgets while a workspace has windows | On by default; `omarchy-shell mikhail.musicbee-desktop hideOnWindows on\|off\|toggle` |
 | Look through the queue | Scroll over the song list; it slides back to the playing song when the pointer leaves it |
@@ -37,6 +40,12 @@ song changes.
 | Play a song from the list | Click it |
 
 The widgets hide while MusicBee is closed. While the mode is off, nothing runs.
+
+Lyrics: MusicBee's own lyrics when they are timed (LRC), else timed lyrics from
+[LRCLIB](https://lrclib.net) (free, no key; only the artist, title and length
+are sent, and each song is looked up once, cached in
+`~/.cache/mikhail.musicbee-desktop/lyrics`), else MusicBee's plain lyrics,
+which then move at the song's pace.
 
 The song list re-reads MusicBee's queue every 20 seconds, so songs added to
 it show up even when MusicBee doesn't announce them. A cover is read again

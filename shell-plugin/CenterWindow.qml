@@ -10,6 +10,10 @@ import qs.Commons
 // the top). Drawn under the windows; click-through except the cover, where
 // the wheel turns MusicBee's volume (a ring and the percentage show while it
 // changes), and a click turns the music frame round the screen on/off.
+// A right click swaps the cover for the song's text on the rays' colour (the
+// wheel then scrolls the text). The text follows the song: timed (LRC)
+// lyrics light up line by line, plain ones at the song's pace; the sung line
+// fills with colour in the middle and the text fades out towards the edges.
 PanelWindow {
   id: win
 
@@ -29,7 +33,7 @@ PanelWindow {
 
   // set per screen by Desktop.qml
   property bool on: false
-  visible: !!desk && on
+  visible: !!desk && on && !desk.restacking
   color: "transparent"
   WlrLayershell.namespace: "mikhail-musicbee-center"
   WlrLayershell.layer: WlrLayer.Bottom
@@ -45,6 +49,7 @@ PanelWindow {
 
   // wheel: 2 % a notch, scrolling down turns it up (touchpads add up to a
   // notch first)
+  property bool lyricsShown: false
   property real wheelRest: 0
   property bool volumeShown: false
   Timer { id: volumeHide; interval: 1200; onTriggered: win.volumeShown = false }
@@ -143,11 +148,14 @@ PanelWindow {
       anchors.centerIn: parent
       width: win.coverSize
       height: win.coverSize
-      scale: 1 + win.bass * 0.035
+      // no breathing under the text: scaling would blur it
+      scale: win.lyricsShown ? 1 : 1 + win.bass * 0.035
       Behavior on scale { NumberAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic } }
 
       RoundCover {
         anchors.fill: parent
+        opacity: win.lyricsShown ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
         path: desk ? desk.cover : ""
         decodeSize: 512
       }
@@ -160,12 +168,186 @@ PanelWindow {
         border.color: desk ? desk.gold : "gold"
       }
 
+      // the song's text, on the rays' colour
+      Rectangle {
+        id: lyricsView
+        anchors.fill: parent
+        radius: width / 2
+        color: desk ? desk.gold : "gold"
+        opacity: win.lyricsShown ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+        readonly property bool light: color.hslLightness > 0.55
+
+        // [mm:ss.xx]text lines (LRC) -> [{t: ms, s: text}], sorted; plain text
+        // -> lines with t = -1
+        readonly property var lines: {
+          var src = desk && desk.lyrics ? desk.lyrics : "", out = [], synced = false
+          src.split("\n").forEach(function(l) {
+            var re = /^\s*\[(\d+):(\d+(?:[.:]\d+)?)\]/, m, ts = []
+            while ((m = re.exec(l))) {
+              ts.push((parseInt(m[1]) * 60 + parseFloat(m[2].replace(":", "."))) * 1000)
+              l = l.slice(m[0].length)
+            }
+            if (ts.length) synced = true
+            else if (/^\s*\[[a-z]+:.*\]\s*$/i.test(l)) return   // [ar:...] tags
+            if (!ts.length) ts = [-1]
+            ts.forEach(function(t) { out.push({ t: t, s: l.trim() }) })
+          })
+          if (synced) out = out.filter(function(x) { return x.t >= 0 }).sort(function(x, y) { return x.t - y.t })
+          return out.length ? out : [{ t: -1, s: "No lyrics" }]
+        }
+        readonly property bool synced: lines[0].t >= 0
+        // the song's position, running smoothly between the bridge's
+        // once-a-second updates
+        property real clock: 0
+        property real baseMs: 0
+        property double baseAt: 0
+        Connections {
+          target: win.desk
+          function onPosChanged() { lyricsView.baseMs = desk.pos; lyricsView.baseAt = Date.now(); lyricsView.clock = desk.pos }
+        }
+        Timer {
+          interval: 40
+          repeat: true
+          running: win.lyricsShown && !!win.desk && win.desk.playing
+          onTriggered: lyricsView.clock = lyricsView.baseMs + Date.now() - lyricsView.baseAt
+        }
+        readonly property real total: desk ? desk.total : 0
+        // start of line i in ms; plain lyrics share the song out evenly
+        function lineStart(i) {
+          if (i >= lines.length) return total
+          return synced ? lines[i].t : total * i / lines.length
+        }
+        readonly property int current: {
+          if (!synced) return total > 0 ? Math.min(lines.length - 1, Math.floor(lines.length * clock / total)) : 0
+          var i = -1
+          while (i + 1 < lines.length && lines[i + 1].t <= clock) i++
+          return i
+        }
+        // the wheel takes over for a while, then the text follows the song again
+        property bool manual: false
+        Timer { id: manualEnd; interval: 4000; onTriggered: lyricsView.manual = false }
+        onLinesChanged: { manual = false; lyricsFlick.contentY = 0 }
+
+        Flickable {
+          id: lyricsFlick
+          // the square inside the circle
+          anchors.centerIn: parent
+          width: parent.width * 0.72
+          height: width
+          clip: true
+          interactive: false
+          contentHeight: lyricsCol.height
+          readonly property real maxY: Math.max(0, contentHeight - height)
+          // the current line in the middle
+          readonly property real followY: {
+            var it = lyricsRep.itemAt(Math.max(0, lyricsView.current))
+            return it ? lyricsBody.y + it.y + it.height / 2 - height / 2 : 0
+          }
+          Binding on contentY {
+            when: !lyricsView.manual && lyricsView.opacity > 0
+            value: Math.max(0, Math.min(lyricsFlick.maxY, lyricsFlick.followY))
+            restoreMode: Binding.RestoreNone
+          }
+          Behavior on contentY {
+            enabled: !lyricsView.manual
+            NumberAnimation { duration: 900; easing.type: Easing.InOutQuad }
+          }
+
+          Column {
+            id: lyricsCol
+            width: lyricsFlick.width
+            // room to centre the first and last lines
+            topPadding: lyricsFlick.height / 2
+            bottomPadding: lyricsFlick.height / 2
+            Column {
+              id: lyricsBody
+              width: parent.width
+              Repeater {
+                id: lyricsRep
+                model: lyricsView.lines
+                delegate: Text {
+                  required property var modelData
+                  required property int index
+                  readonly property bool now: index === lyricsView.current
+                  // narrower than the area, so the sung line still fits at 1.1x
+                  width: lyricsBody.width * 0.9
+                  x: lyricsBody.width * 0.05
+                  textFormat: Text.PlainText
+                  text: modelData.s || " "
+                  wrapMode: Text.Wrap
+                  horizontalAlignment: Text.AlignHCenter
+                  readonly property color ink: lyricsView.light ? "#1a1b23" : "white"
+                  // the sung line: still to come dim, the sung part filled in
+                  color: now ? Qt.rgba(ink.r, ink.g, ink.b, 0.4) : ink
+                  property real base: now ? 1 : 0.4
+                  Behavior on base { NumberAnimation { duration: 300 } }
+                  // fades out smoothly towards the top and bottom edges
+                  readonly property real mid: lyricsBody.y + y + height / 2 - lyricsFlick.contentY
+                  readonly property real lin: Math.max(0, Math.min(1, Math.min(mid, lyricsFlick.height - mid) / (lyricsFlick.height * 0.4)))
+                  opacity: base * lin * lin * (3 - 2 * lin)
+                  font.family: Style.font.family
+                  font.pixelSize: now ? 14 : 13
+                  font.bold: now
+                  renderType: Text.CurveRendering
+                  // the sung line fills with colour as it goes, left to right
+                  // and row by row (rows count as equally long)
+                  readonly property real fill: {
+                    if (!now) return 0
+                    var a = lyricsView.lineStart(index), b = lyricsView.lineStart(index + 1)
+                    return b > a ? Math.max(0, Math.min(1, (lyricsView.clock - a) / (b - a))) : 1
+                  }
+                  Repeater {
+                    model: parent.now ? parent.lineCount : 0
+                    delegate: Item {
+                      id: fillRow
+                      required property int index
+                      readonly property Text line: parent
+                      readonly property real rowH: line.contentHeight / Math.max(1, line.lineCount)
+                      x: (line.width - line.contentWidth) / 2
+                      y: index * rowH
+                      height: rowH
+                      width: line.contentWidth * Math.max(0, Math.min(1, line.fill * line.lineCount - index))
+                      clip: true
+                      Text {
+                        x: -fillRow.x
+                        y: -fillRow.y
+                        width: fillRow.line.width
+                        textFormat: Text.PlainText
+                        text: fillRow.line.text
+                        wrapMode: Text.Wrap
+                        horizontalAlignment: Text.AlignHCenter
+                        color: fillRow.line.ink
+                        renderType: Text.CurveRendering
+                        font: fillRow.line.font
+                        lineHeight: fillRow.line.lineHeight
+                      }
+                    }
+                  }
+                  lineHeight: 1.15
+                }
+              }
+            }
+          }
+        }
+      }
+
       MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: if (desk) desk.setFrame(!desk.frame)
-        onWheel: function(wheel) { win.wheelVolume(wheel) }
+        onClicked: function(mouse) {
+          if (mouse.button === Qt.RightButton) win.lyricsShown = !win.lyricsShown
+          else if (desk) desk.setFrame(!desk.frame)
+        }
+        onWheel: function(wheel) {
+          if (!win.lyricsShown) return win.wheelVolume(wheel)
+          var f = lyricsFlick
+          lyricsView.manual = true
+          manualEnd.restart()
+          f.contentY = Math.max(0, Math.min(f.contentHeight - f.height, f.contentY - (wheel.angleDelta.y || -wheel.angleDelta.x) / 3))
+        }
       }
 
       // volume, while the wheel turns it
