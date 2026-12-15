@@ -147,6 +147,7 @@ Item {
   // ------------------------------------------------------------------ data
   property bool connected: false
   property bool playing: false
+  property string app: ""
   property string title: ""
   property string artist: ""
   property string cover: ""
@@ -194,6 +195,7 @@ Item {
     root.connected = d.connected === true
     if (!root.connected) { root.playing = false; return }
     root.playing = d.playing === true
+    root.app = String(d.app || "").toLowerCase()
     root.title = String(d.title || "")
     root.artist = String(d.artist || "")
     root.cover = String(d.cover || "")
@@ -303,8 +305,12 @@ Item {
         readonly property int workspaceId: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
         readonly property bool occupied: {
           var toplevels = Hyprland.toplevels.values
-          for (var i = 0; i < toplevels.length; i++)
-            if (toplevels[i].workspace && toplevels[i].workspace.id === perScreen.workspaceId) return true
+          for (var i = 0; i < toplevels.length; i++) {
+            var t = toplevels[i]
+            // the music player's own window does not count
+            var app = t.wayland ? String(t.wayland.appId).toLowerCase() : ""
+            if (t.workspace && t.workspace.id === perScreen.workspaceId && !(app && app === root.app)) return true
+          }
           return false
         }
         readonly property bool centerOn: root.shown && !(root.hideOnWindows && perScreen.occupied)

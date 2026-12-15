@@ -1,7 +1,12 @@
 # MusicBee Desktop
 
 Desktop widgets for [MusicBee](https://getmusicbee.com) running under Wine on
-[Omarchy](https://omarchy.org). It's a mode that you switch on and off. While
+[Omarchy](https://omarchy.org), and for any other player that speaks MPRIS
+(Spotify, Firefox, Chromium, VLC, mpv, Strawberry, ...): MusicBee comes first,
+another player takes over while it plays and MusicBee does not. The song list
+round the record shows the player's queue when it shares one (MPRIS
+TrackList: VLC, for one), else the songs it has played (kept across restarts); clicking one plays it.
+It's a mode that you switch on and off. While
 it's on, two widgets sit on the desktop, under your windows, and an optional
 music frame glows round the screen:
 
@@ -34,12 +39,12 @@ song changes.
 | Change MusicBee's volume | Scroll on the centre cover (2 % a notch); a ring and the percentage show while it changes |
 | Lyrics instead of the centre cover | Right-click the centre cover (again for the cover); scroll to look through them, they follow the song again after 4 s |
 | Music frame round the screen on/off | Click the centre cover, or `omarchy-shell mikhail.musicbee-desktop frame on\|off\|toggle` |
-| Hide the widgets while a workspace has windows | On by default; `omarchy-shell mikhail.musicbee-desktop hideOnWindows on\|off\|toggle` |
+| Hide the widgets while a workspace has windows | On by default (the music player's own window does not count); `omarchy-shell mikhail.musicbee-desktop hideOnWindows on\|off\|toggle` |
 | Look through the queue | Scroll over the song list; it slides back to the playing song when the pointer leaves it |
 | Jump to an artist | Point at the song list and type a letter: it scrolls to the first song by an artist starting with it (<kbd>R</kbd> → R.E.M.); the same letter again goes on to the next one. <kbd>Esc</kbd> goes back to the playing song |
 | Play a song from the list | Click it |
 
-The widgets hide while MusicBee is closed. While the mode is off, nothing runs.
+The widgets hide while no player is open. While the mode is off, nothing runs.
 
 Lyrics: MusicBee's own lyrics when they are timed (LRC), else timed lyrics from
 [LRCLIB](https://lrclib.net) (free, no key; only the artist, title and length

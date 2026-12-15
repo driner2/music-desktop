@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Bridge between the MusicBee desktop widgets and the MusicBee Remote plugin
-(mbrc, protocol 4, 127.0.0.1:3000).
+(mbrc, protocol 4, 127.0.0.1:3000). Any other player that speaks MPRIS
+(Spotify, browsers, VLC, mpv, ...) is followed too, when MusicBee is closed
+or not playing while it plays: the same fields; the song list is its queue
+when it shares one (MPRIS TrackList), else the songs it has played.
 
 stdout: one JSON line whenever something changes
   {"connected": true, "playing": true, "state": "Playing",
+   "app": "spotify",                  the player's window class (app id)
    "title": "...", "artist": "...", "album": "...", "cover": "/path.jpg",
    "pos": 61234, "total": 245000, "shuffle": "off", "repeat": "None",
    "volume": 70,                      MusicBee's own volume 0..100 (-1 unknown)
@@ -239,6 +243,197 @@ class Lyrics:
             self.on_ready()
 
 
+class Mpris:
+    """Any other player (Spotify, browsers, VLC, mpv, ...) through MPRIS on
+    D-Bus, polled once a second: the playing one, else a paused one."""
+
+    PRE = "org.mpris.MediaPlayer2."
+    PLAYER = "org.mpris.MediaPlayer2.Player"
+    PROPS = "org.freedesktop.DBus.Properties"
+    PATH = "/org/mpris/MediaPlayer2"
+    TRACKLIST = "org.mpris.MediaPlayer2.TrackList"
+
+    def __init__(self, on_ready):
+        self.on_ready = on_ready
+        self.bus = None
+        self.name = None
+        self.state = {}                # same keys as Bridge.state, plus trackid
+        self.arts = {}                 # web cover url -> cached file ("" while loading)
+        self.items = {}                # position -> song, like Bridge.items
+        self.history = []              # songs played, for players without a TrackList
+        self.list_key = None           # (player, song) the TrackList was read for
+        self.list_at = 0.0
+        self.list_ok = False
+        self.apps = {}                 # bus name -> the player's app id (DesktopEntry)
+
+    def props(self, name):
+        obj = self.bus.get_object(name, self.PATH, introspect=False)
+        return obj.GetAll(self.PLAYER, dbus_interface=self.PROPS, timeout=0.5)
+
+    def poll(self):
+        try:
+            if self.bus is None:
+                import dbus
+                self.dbus, self.bus = dbus, dbus.SessionBus()
+            best, rank, bp = None, -1, None
+            for n in self.bus.list_names():
+                if not str(n).startswith(self.PRE):
+                    continue
+                try:
+                    p = self.props(n)
+                except self.dbus.DBusException:
+                    continue
+                r = {"Playing": 2, "Paused": 1}.get(str(p.get("PlaybackStatus")), 0) * 2 + (n == self.name)
+                if r > rank:
+                    best, rank, bp = n, r, p
+        except Exception:              # no session bus, or it went away
+            self.bus, self.name, self.state = None, None, {}
+            return
+        self.name = best
+        if best is None:
+            self.state = {}
+            return
+        m = bp.get("Metadata", {})
+        song = self.song(m)
+        vol = bp.get("Volume")
+        if best not in self.apps:
+            try:
+                app = self.bus.get_object(best, self.PATH, introspect=False).Get(
+                    "org.mpris.MediaPlayer2", "DesktopEntry", dbus_interface=self.PROPS, timeout=0.5)
+            except self.dbus.DBusException:
+                app = ""
+            # e.g. org.mpris.MediaPlayer2.vlc.instance123 -> vlc, when it gives none
+            self.apps[best] = str(app or best[len(self.PRE):].split(".")[0]).lower()
+        if self.apps[best] != self.state.get("app"):   # another player: its own list
+            self.history, self.items = self.load_history(self.apps[best]), {}
+        self.state = dict(song, app=self.apps[best],
+            state=str(bp.get("PlaybackStatus", "Stopped")),
+            album=clip(m.get("xesam:album", "")),
+            cover=self.cover(song["art"]),
+            pos=int(bp.get("Position", 0)) // 1000,
+            total=int(m.get("mpris:length", 0)) // 1000,
+            volume=int(round(float(vol) * 100)) if vol is not None else -1)
+        if not self.tracklist(song["path"]):
+            # no queue to read: the list shows what it played, this one last
+            if song["title"] and (not self.history or self.history[-1]["path"] != song["path"]):
+                self.history = [h for h in self.history if h["path"] != song["path"]][-99:] + [song]
+                self.save_history()
+            self.items = dict(enumerate(self.history))
+
+    def history_file(self, app):
+        return os.path.join(CACHE, "history-%s.json" % hashlib.sha1(app.encode()).hexdigest()[:12])
+
+    def load_history(self, app):
+        """The songs this player played before, kept across restarts."""
+        keys = ("title", "artist", "path", "trackid", "art", "url")
+        try:
+            with open(self.history_file(app), encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, ValueError):
+            return []
+        if not isinstance(data, list):
+            return []
+        return [{k: clip(h.get(k), 1000) for k in keys} for h in data[-100:]
+                if isinstance(h, dict) and isinstance(h.get("path"), str) and h.get("title")]
+
+    def save_history(self):
+        path = self.history_file(self.state.get("app", ""))
+        try:
+            with open(path + ".tmp", "w", encoding="utf-8") as fh:
+                json.dump(self.history, fh, ensure_ascii=False)
+            os.replace(path + ".tmp", path)
+        except OSError:
+            pass
+
+    @staticmethod
+    def song(m):
+        artist = m.get("xesam:artist", "")
+        title = clip(m.get("xesam:title", ""))
+        artist = clip(", ".join(map(str, artist)) if isinstance(artist, (list, tuple)) else artist)
+        trackid = str(m.get("mpris:trackid", ""))
+        # browsers give every song the same trackid: the key includes the name
+        return {"title": title, "artist": artist, "path": "%s|%s|%s" % (trackid, title, artist),
+                "trackid": trackid, "art": str(m.get("mpris:artUrl", "")),
+                "url": str(m.get("xesam:url", ""))}
+
+    def tracklist(self, key):
+        """Read the player's queue (MPRIS TrackList) into items when it has
+        one: again when the song changes, else every 10 s."""
+        now = time.monotonic()
+        if (self.name, key) == self.list_key and now < self.list_at:
+            return self.list_ok
+        self.list_key, self.list_at, self.list_ok = (self.name, key), now + 10, False
+        try:
+            obj = self.bus.get_object(self.name, self.PATH, introspect=False)
+            if obj.Get("org.mpris.MediaPlayer2", "HasTrackList", dbus_interface=self.PROPS, timeout=0.5):
+                ids = list(obj.Get(self.TRACKLIST, "Tracks", dbus_interface=self.PROPS, timeout=0.5))[:2000]
+                metas = obj.GetTracksMetadata(ids, dbus_interface=self.TRACKLIST, timeout=2) if ids else []
+                items = {i: self.song(m) for i, m in enumerate(metas)}
+                if items:
+                    self.items, self.list_ok = items, True
+        except self.dbus.DBusException:
+            pass
+        return self.list_ok
+
+    def cover(self, url):
+        """A local path for the cover: file:// as is, web ones downloaded once."""
+        import urllib.parse
+        if url.startswith("file://"):
+            path = urllib.parse.unquote(url[7:])
+            return path if os.path.isfile(path) else ""
+        if not url.startswith(("http://", "https://")):
+            return ""
+        if url not in self.arts:
+            path = os.path.join(CACHE, "web-%s.jpg" % hashlib.sha1(url.encode()).hexdigest()[:20])
+            if os.path.isfile(path):
+                self.arts[url] = path
+            else:
+                self.arts[url] = ""
+                threading.Thread(target=self.fetch, args=(url, path), daemon=True).start()
+        return self.arts[url]
+
+    def fetch(self, url, path):
+        import urllib.request
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "musicbee-desktop-widget"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                data = r.read(MAX_COVER_BYTES)
+            with open(path + ".part", "wb") as fh:
+                fh.write(data)
+            os.replace(path + ".part", path)
+            self.arts[url] = path
+            self.on_ready()
+        except OSError:
+            self.arts.pop(url, None)       # try again on a later poll
+
+    def command(self, cmd, arg):
+        if self.bus is None or self.name is None:
+            return
+        try:
+            obj = self.bus.get_object(self.name, self.PATH, introspect=False)
+            player = self.dbus.Interface(obj, self.PLAYER)
+            if cmd == "playpause":
+                player.PlayPause(timeout=1)
+            elif cmd == "next":
+                player.Next(timeout=1)
+            elif cmd == "previous":
+                player.Previous(timeout=1)
+            elif cmd == "seek" and self.state.get("trackid"):
+                player.SetPosition(self.dbus.ObjectPath(self.state["trackid"]), self.dbus.Int64(arg * 1000), timeout=1)
+                self.state["pos"] = arg
+            elif cmd == "volume":
+                obj.Set(self.PLAYER, "Volume", self.dbus.Double(arg / 100), dbus_interface=self.PROPS, timeout=1)
+                self.state["volume"] = arg
+            elif cmd == "play" and arg in self.items:
+                it = self.items[arg]
+                if self.list_ok:          # a song in its queue
+                    obj.GoTo(self.dbus.ObjectPath(it["trackid"]), dbus_interface=self.TRACKLIST, timeout=1)
+                elif it["url"]:           # one it played before
+                    player.OpenUri(it["url"], timeout=1)
+        except self.dbus.DBusException:
+            pass
+
+
 class Covers:
     """Extracts neighbour covers in one worker thread; calls back when done."""
 
@@ -367,22 +562,37 @@ class Bridge:
         self.wake_r, self.wake_w = os.pipe()
         self.covers = Covers(lambda: os.write(self.wake_w, b"."))
         self.lyrics = Lyrics(lambda: os.write(self.wake_w, b"."))
+        self.mpris = Mpris(lambda: os.write(self.wake_w, b"."))
 
     # ---------------------------------------------------------------- output
+    def queue(self):
+        """The active player's songs (position -> song), its state, and the
+        positions in order."""
+        if self.source() == "mpris":
+            return self.mpris.items, self.mpris.state, sorted(self.mpris.items)
+        if self.order is None:
+            self.order = sorted(self.items)
+        return self.items, self.state, self.order
+
+    def art(self, it):
+        """A song's cover: MPRIS ones come as a url, MusicBee's from its file."""
+        return self.mpris.cover(it["art"]) if "art" in it else self.covers.get(it["path"])
+
     def neighbours(self):
-        path = self.state.get("path", "")
-        if not path or not self.items:
+        items, st, _ = self.queue()
+        path = st.get("path", "")
+        if not path or not items:
             return [], []
-        cur = next((p for p, it in self.items.items() if it["path"] == path), None)
+        cur = next((p for p, it in items.items() if it["path"] == path), None)
         if cur is None:
             return [], []
 
         def pick(positions):
             out = []
             for p in positions:
-                it = self.items.get(p)
+                it = items.get(p)
                 if it:
-                    art = self.covers.get(it["path"])
+                    art = self.art(it)
                     out.append({"position": p, "title": it["title"], "artist": it["artist"],
                                 "cover": art, "accent": self.covers.accent(art)})
             return out
@@ -390,17 +600,16 @@ class Bridge:
                 pick(range(cur + 1, cur + 1 + NEIGHBOURS)))
 
     def current(self):
-        path = self.state.get("path", "")
+        items, st, _ = self.queue()
+        path = st.get("path", "")
         if not path:
             return None
-        return next((p for p, it in self.items.items() if it["path"] == path), None)
+        return next((p for p, it in items.items() if it["path"] == path), None)
 
     def window(self, cur):
         """List positions of the shown rows: ROWS songs of the queue without the
         playing one, centred on it and moved by self.shift (kept in range)."""
-        if self.order is None:
-            self.order = sorted(self.items)
-        others = [p for p in self.order if p != cur]
+        others = [p for p in self.queue()[2] if p != cur]
         if not others:
             return []
         below = sum(1 for p in others if p < cur)          # songs before the playing one
@@ -431,12 +640,11 @@ class Bridge:
         cur = self.current()
         if cur is None or not letter.isalnum():
             return
-        if self.order is None:
-            self.order = sorted(self.items)
-        others = [p for p in self.order if p != cur]
+        items, _, order = self.queue()
+        others = [p for p in order if p != cur]
         if not others:
             return
-        keys = [self.artist_key(self.items[p]["artist"]) for p in others]
+        keys = [self.artist_key(items[p]["artist"]) for p in others]
         home = sum(1 for p in others if p < cur) - ROWS // 2
         top = max(0, min(len(others) - 1, home + self.shift))
         start = 0
@@ -454,24 +662,45 @@ class Bridge:
         cur = self.current()
         if cur is None:
             return []
+        items = self.queue()[0]
         out = []
         for p in self.window(cur):
-            it = self.items.get(p) if p is not None else None
+            it = items.get(p) if p is not None else None
             if not it:
                 out.append(None)
                 continue
-            art = self.covers.get(it["path"])
+            art = self.art(it)
             out.append({"position": p, "title": it["title"], "artist": it["artist"],
                         "cover": art, "accent": self.covers.accent(art), "before": p < cur})
         return out
 
+    def source(self):
+        """MusicBee, unless another player plays while MusicBee does not."""
+        mb = self.sock is not None and self.handshook
+        other = self.mpris.state
+        if mb and (self.state.get("state") == "Playing" or other.get("state") != "Playing"):
+            return "musicbee"
+        return "mpris" if other else ("musicbee" if mb else None)
+
     def emit(self):
-        if self.sock is None or not self.handshook:
+        src = self.source()
+        if src is None:
             out = {"connected": False}
+        elif src == "mpris":
+            s = self.mpris.state
+            prev, nxt = self.neighbours()
+            out = {"connected": True, "app": s["app"], "state": s["state"], "playing": s["state"] == "Playing",
+                   "title": s["title"], "artist": s["artist"], "album": s["album"],
+                   "cover": s["cover"],
+                   "lyrics": self.lyrics.get(s["artist"], s["title"], s["total"]),
+                   "accent": accent(s["cover"]), "palette": palette(s["cover"]),
+                   "pos": s["pos"], "total": s["total"], "shuffle": "off", "repeat": "None",
+                   "volume": s["volume"], "prev": prev, "next": nxt,
+                   "rows": self.rows(), "browsing": self.shift != 0}
         else:
             s = self.state
             prev, nxt = self.neighbours()
-            out = {"connected": True,
+            out = {"connected": True, "app": "musicbee.exe",
                    "state": s.get("state", "Stopped"),
                    "playing": s.get("state") == "Playing",
                    "title": s.get("title", ""), "artist": s.get("artist", ""),
@@ -686,10 +915,23 @@ class Bridge:
 
     def command(self, line):
         parts = line.split()
-        if not parts or self.sock is None or not self.handshook:
+        if not parts:
             return
         cmd = parts[0]
-        if cmd in COMMANDS and len(parts) == 1:
+        if cmd == "browse" and len(parts) == 2 and parts[1].lstrip("+-").isdigit():
+            n = max(-50, min(50, int(parts[1])))
+            self.shift = 0 if n == 0 else self.shift + n
+            self.browse_until = time.monotonic() + BROWSE_IDLE   # emitted after the batch
+        elif cmd == "find" and len(parts) == 2 and len(parts[1]) == 1:
+            self.find(parts[1])
+            self.browse_until = time.monotonic() + BROWSE_IDLE
+        elif self.source() == "mpris":
+            if len(parts) == 1 or (len(parts) == 2 and parts[1].isdigit()):
+                arg = int(parts[1]) if len(parts) == 2 else 0
+                self.mpris.command(cmd, max(0, min(100, arg)) if cmd == "volume" else arg)
+        elif self.sock is None or not self.handshook:
+            return
+        elif cmd in COMMANDS and len(parts) == 1:
             self.send(COMMANDS[cmd], None)
         elif cmd == "shuffle" and len(parts) == 1:
             self.send("playershuffle", "toggle")
@@ -701,13 +943,6 @@ class Bridge:
                 self.state["pos"] = ms
                 self.next_poll = time.monotonic() + 0.4   # read back the real spot soon
                 self.emit()
-        elif cmd == "browse" and len(parts) == 2 and parts[1].lstrip("+-").isdigit():
-            n = max(-50, min(50, int(parts[1])))
-            self.shift = 0 if n == 0 else self.shift + n
-            self.browse_until = time.monotonic() + BROWSE_IDLE   # emitted after the batch
-        elif cmd == "find" and len(parts) == 2 and len(parts[1]) == 1:
-            self.find(parts[1])
-            self.browse_until = time.monotonic() + BROWSE_IDLE
         elif cmd == "volume" and len(parts) == 2 and parts[1].isdigit():
             vol = max(0, min(100, int(parts[1])))
             if self.send("playervolume", vol):
@@ -730,9 +965,15 @@ class Bridge:
             if self.sock is not None and self.handshook and not self.shift \
                     and now >= self.next_list + (0 if self.loading is None else LIST_REFRESH):
                 self.fetch_list()             # not while browsing: rows would jump
-            if self.sock is not None and self.handshook and now >= self.next_poll:
-                self.send("nowplayingposition", None)
+            if now >= self.next_poll:
+                if self.sock is not None and self.handshook:
+                    self.send("nowplayingposition", None)
+                was = self.mpris.state.get("path")
+                self.mpris.poll()             # other players, MPRIS
+                if self.source() == "mpris" and self.mpris.state.get("path") != was:
+                    self.shift = 0
                 self.next_poll = now + 1.0
+                self.emit()
             rlist = [sys.stdin, self.wake_r] + ([self.sock] if self.sock is not None else [])
             ready, _, _ = select.select(rlist, [], [], 0.25)
             if self.wake_r in ready:
