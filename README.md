@@ -1,4 +1,4 @@
-# MusicBee Desktop
+# Music Desktop
 
 Desktop widgets for [MusicBee](https://getmusicbee.com) running under Wine on
 [Omarchy](https://omarchy.org), and for any other player that speaks MPRIS
@@ -68,8 +68,8 @@ after you edit the tags.
 ## Install
 
 ```sh
-git clone https://github.com/driner2/musicbee-desktop
-cd musicbee-desktop
+git clone https://github.com/driner2/music-desktop
+cd music-desktop
 ./install.sh            # add --no-keybind to skip Super+Alt+M
 ```
 
