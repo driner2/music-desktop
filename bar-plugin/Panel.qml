@@ -17,14 +17,14 @@ import qs.Ui
 // (watch.sh/status.sh) and Wine command line (ctl.sh) as a fallback.
 Panel {
   id: root
-  moduleName: "mikhail.musicbee"
-  ipcTarget: "mikhail.musicbee"
+  moduleName: "music-desktop-bar"
+  ipcTarget: "music-desktop-bar"
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   // The language: "" follows Omarchy's (Setup > Region > Language), else a
-  // catalog picked in the popup, kept in ~/.local/state/mikhail.musicbee/language.
-  readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/mikhail.musicbee"
+  // catalog picked in the popup, kept in ~/.local/state/music-desktop-bar/language.
+  readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/music-desktop-bar"
   // Each has i18n/<value>.json; the value is Omarchy's code, so Auto finds it too.
   readonly property var languages: [
     { value: "", label: "Auto" },
@@ -503,10 +503,10 @@ Panel {
   }
 
   // --------------------------------------------- desktop widget settings
-  // The MusicBee desktop widgets (mikhail.musicbee-desktop) keep their
+  // The MusicBee desktop widgets (music-desktop) keep their
   // settings in small state files; the switches in the popup write them and
   // the widgets follow the change right away.
-  readonly property string deskStateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/mikhail.musicbee-desktop"
+  readonly property string deskStateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/music-desktop"
   property bool deskOn: false
   property bool deskHideOnWindows: true
 

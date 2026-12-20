@@ -12,7 +12,7 @@ PanelWindow {
 
   visible: !!desk && on
   color: "transparent"
-  WlrLayershell.namespace: "mikhail-musicbee-frame"
+  WlrLayershell.namespace: "music-desktop-frame"
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
   exclusionMode: ExclusionMode.Ignore

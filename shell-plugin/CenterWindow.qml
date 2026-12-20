@@ -11,7 +11,7 @@ PanelWindow {
   property bool on: false
   visible: !!desk && on && !desk.restacking
   color: "transparent"
-  WlrLayershell.namespace: "mikhail-musicbee-center"
+  WlrLayershell.namespace: "music-desktop-center"
   WlrLayershell.layer: WlrLayer.Bottom
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
   exclusionMode: ExclusionMode.Ignore

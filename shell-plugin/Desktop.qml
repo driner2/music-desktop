@@ -14,15 +14,15 @@ import qs.Commons
 //                   notch). Click: the screen frame on/off.
 //   - FrameWindow:  bars round the screen edges that follow the music, in the
 //                   cover's colours, above the windows (click-through). Kept
-//                   in ~/.local/state/mikhail.musicbee-desktop/frame.
-//                   omarchy-shell mikhail.musicbee-desktop frame on|off|toggle
-// Turn on/off:  omarchy-shell mikhail.musicbee-desktop toggle   (Super+Alt+M)
-// The choice is kept in ~/.local/state/mikhail.musicbee-desktop/enabled.
+//                   in ~/.local/state/music-desktop/frame.
+//                   omarchy-shell music-desktop frame on|off|toggle
+// Turn on/off:  omarchy-shell music-desktop toggle   (Super+Alt+M)
+// The choice is kept in ~/.local/state/music-desktop/enabled.
 // While off, nothing runs. While on, the widgets hide if MusicBee is closed.
-// "Hide when windows are open" (on unless ~/.local/state/mikhail.musicbee-desktop/hide-on-windows
+// "Hide when windows are open" (on unless ~/.local/state/music-desktop/hide-on-windows
 // says 0; MusicBee's View menu writes it too): on a screen whose workspace has
 // a window the widgets hide, and they come back once its last window closes.
-//   omarchy-shell mikhail.musicbee-desktop hideOnWindows on|off|toggle
+//   omarchy-shell music-desktop hideOnWindows on|off|toggle
 DeskModel {
   id: root
 
@@ -43,7 +43,7 @@ DeskModel {
   }
 
   // ------------------------------------------------------------------ mode
-  readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/mikhail.musicbee-desktop"
+  readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/music-desktop"
   function setEnabled(on) {
     root.enabled = on
     saveState.command = ["sh", "-c", "mkdir -p \"$1\" && printf '%s\\n' \"$2\" > \"$1/enabled\"", "sh", root.stateDir, on ? "1" : "0"]
@@ -110,7 +110,7 @@ DeskModel {
   }
 
   ShellIpc {
-    target: "mikhail.musicbee-desktop"
+    target: "music-desktop"
     function restack(): string { restackStart.restart(); return "ok" }
 
     function hideOnWindows(state: string): string {

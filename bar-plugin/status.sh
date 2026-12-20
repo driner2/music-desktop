@@ -11,7 +11,7 @@
 # in the background, so later track changes show their cover immediately.
 set -u
 
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/mikhail.musicbee"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/music-desktop-bar"
 mkdir -p "$cache"
 
 client=$(hyprctl clients -j 2>/dev/null | jq -c 'first(.[] | select(.class == "musicbee.exe")) // empty')

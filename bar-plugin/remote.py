@@ -9,7 +9,7 @@ stdout: one JSON line whenever something changes
 While MusicBee isn't playing and another player is (Spotify, VLC, mpv, ...;
 never browsers, through MPRIS), that player is followed instead, with
 "app": its app id ("musicbee" for MusicBee), and commands go to it. The MPRIS
-part is mikhail.musicbee-desktop's (bridge.py), so both widgets agree.
+part is music-desktop's (bridge.py), so both widgets agree.
 stdin: one command per line
   playpause | stop | next | previous | seek <ms>
 
@@ -22,7 +22,7 @@ import base64, hashlib, json, os, select, socket, sys, time
 
 HOST, PORT = "127.0.0.1", int(os.environ.get("MBRC_PORT", "3000"))
 CLIENT_ID = os.environ.get("MBRC_CLIENT_ID", "omarchy-bar")
-CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mikhail.musicbee")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "music-desktop-bar")
 MAX_COVER_BYTES = 25_000_000
 COMMANDS = {"playpause": "playerplaypause", "stop": "playerstop",
             "next": "playernext", "previous": "playerprevious"}
@@ -33,7 +33,7 @@ parent = os.getppid()
 def load_mpris():
     """bridge.py's Mpris (it only runs its own loop as __main__); None without it."""
     here = os.path.dirname(os.path.realpath(__file__))
-    sys.path.insert(0, os.path.join(os.path.dirname(here), "mikhail.musicbee-desktop"))
+    sys.path.insert(0, os.path.join(os.path.dirname(here), "music-desktop"))
     try:
         from bridge import Mpris
         return Mpris

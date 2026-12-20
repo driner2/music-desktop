@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs Music Desktop on Omarchy:
-#   1. the shell plugin  -> ~/.config/omarchy/plugins/mikhail.musicbee-desktop
+#   1. the shell plugin  -> ~/.config/omarchy/plugins/music-desktop
 #   2. turns it on in    ~/.config/omarchy/shell.json
-#   3. the bar widget    -> ~/.config/omarchy/plugins/mikhail.musicbee, put on the bar (skip: --no-bar)
+#   3. the bar widget    -> ~/.config/omarchy/plugins/music-desktop-bar, put on the bar (skip: --no-bar)
 #   4. Super+Alt+M       in ~/.config/hypr/bindings.lua      (skip: --no-keybind)
 #   5. the MusicBee menu plugin (View > Desktop Mode) into MusicBee's Plugins folder
 #
@@ -11,8 +11,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-ID=mikhail.musicbee-desktop
-BAR_ID=mikhail.musicbee
+ID=music-desktop
+BAR_ID=music-desktop-bar
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 PLUGIN_DIR="$CONFIG/omarchy/plugins/$ID"
 SHELL_JSON="$CONFIG/omarchy/shell.json"
@@ -28,6 +28,28 @@ for arg in "$@"; do
 done
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
+
+# ---------------------------------------------------------- the old names
+# Until v1.0 the plugins were mikhail.musicbee-desktop and mikhail.musicbee:
+# their settings, cache, shell.json entries and key binding move to the new names.
+OLD_ID=mikhail.musicbee-desktop
+OLD_BAR_ID=mikhail.musicbee
+if [[ -d $CONFIG/omarchy/plugins/$OLD_ID || -d $CONFIG/omarchy/plugins/$OLD_BAR_ID ]]; then
+  say "Moving the old install ($OLD_ID, $OLD_BAR_ID) to the new names"
+  rm -rf "$CONFIG/omarchy/plugins/$OLD_ID" "$CONFIG/omarchy/plugins/$OLD_BAR_ID"
+  for base in "${XDG_STATE_HOME:-$HOME/.local/state}" "${XDG_CACHE_HOME:-$HOME/.cache}"; do
+    # merged, not moved: the new folder may be there already (the standalone app's cache)
+    if [[ -d $base/$OLD_ID ]]; then mkdir -p "$base/$ID" && cp -an "$base/$OLD_ID/." "$base/$ID/" && rm -rf "$base/$OLD_ID"; fi
+    if [[ -d $base/$OLD_BAR_ID ]]; then mkdir -p "$base/$BAR_ID" && cp -an "$base/$OLD_BAR_ID/." "$base/$BAR_ID/" && rm -rf "$base/$OLD_BAR_ID"; fi
+  done
+  if [[ -f $SHELL_JSON ]]; then
+    cp "$SHELL_JSON" "$SHELL_JSON.bak.$(date +%s)"
+    tmp=$(mktemp)
+    jq --arg o "$OLD_ID" --arg n "$ID" --arg ob "$OLD_BAR_ID" --arg nb "$BAR_ID" \
+      'walk(if . == $o then $n elif . == $ob then $nb else . end)' "$SHELL_JSON" > "$tmp" && mv "$tmp" "$SHELL_JSON"
+  fi
+  if [[ -f $BINDINGS ]]; then sed -i "s/omarchy-shell $OLD_ID toggle/omarchy-shell $ID toggle/" "$BINDINGS"; fi
+fi
 
 # ------------------------------------------------------------- requirements
 missing=()

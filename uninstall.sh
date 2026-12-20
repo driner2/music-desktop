@@ -4,8 +4,8 @@
 # menu plugin, the state and cache).
 set -euo pipefail
 
-ID=mikhail.musicbee-desktop
-BAR_ID=mikhail.musicbee
+ID=music-desktop
+BAR_ID=music-desktop-bar
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 SHELL_JSON="$CONFIG/omarchy/shell.json"
 BINDINGS="$CONFIG/hypr/bindings.lua"

@@ -2,8 +2,8 @@
 // Preferences > Hotkeys as "Desktop Mode: On/Off").
 //
 // It turns the Omarchy desktop widgets (spinning record + reactive rays, the
-// mikhail.musicbee-desktop shell plugin) on and off by writing the same state
-// file the shell watches: ~/.local/state/mikhail.musicbee-desktop/enabled
+// music-desktop shell plugin) on and off by writing the same state
+// file the shell watches: ~/.local/state/music-desktop/enabled
 // ("1" on, "0" off). MusicBee runs under Wine, so the Linux home is reached
 // through Wine's Z: drive (WINEHOMEDIR).
 using System;
@@ -26,7 +26,7 @@ namespace MusicBeePlugin
             about.PluginInfoVersion = PluginInfoVersion;
             about.Name = "Desktop Mode";
             about.Description = "Turns the Omarchy desktop widgets (spinning record and music rays) on and off";
-            about.Author = "mikhail";
+            about.Author = "driner2";
             about.TargetApplication = "";
             about.Type = PluginType.General;
             about.VersionMajor = 1;
@@ -57,7 +57,7 @@ namespace MusicBeePlugin
                 return null;
             if (home.StartsWith(@"\??\"))
                 home = home.Substring(4);
-            return Path.Combine(home, @".local\state\mikhail.musicbee-desktop\enabled");
+            return Path.Combine(home, @".local\state\music-desktop\enabled");
         }
 
         private static bool IsOn()

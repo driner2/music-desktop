@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "mikhail.musicbee",
+  "id": "music-desktop-bar",
   "name": "MusicBee",
   "version": "1.0.0",
-  "author": "mikhail",
+  "author": "driner2",
   "description": "Album cover on the bar with a MusicBee controls popup",
   "kinds": [
     "bar-widget"

@@ -33,7 +33,7 @@ stdin: one command per line
 
 Covers: the playing track's comes from the plugin; the neighbours' are
 extracted from their files with ffmpeg (embedded art, else cover/folder image
-beside the file) into ~/.cache/mikhail.musicbee-desktop, in a background thread.
+beside the file) into ~/.cache/music-desktop, in a background thread.
 Exits when the shell (its parent) goes away or closes stdin.
 
 The standalone app (app/) runs it in a thread instead: Bridge(out=, inp=,
@@ -47,7 +47,7 @@ PREFIX = os.environ.get("MUSICBEE_PREFIX") or next(
     (p for p in map(os.path.expanduser, ("~/.local/share/wineprefixes/musicbee", "~/.wine"))
      if os.path.isdir(os.path.join(p, "dosdevices"))), os.path.expanduser("~/.wine"))
 CACHE = os.environ.get("MUSIC_DESKTOP_CACHE") or os.path.join(
-    os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mikhail.musicbee-desktop")
+    os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "music-desktop")
 FFMPEG = os.environ.get("MUSIC_DESKTOP_FFMPEG", "ffmpeg")
 # no console window flashing up for each ffmpeg run in the Windows app
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)

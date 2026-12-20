@@ -13,7 +13,7 @@ PanelWindow {
   property bool on: false
   visible: !!desk && on && !desk.restacking
   color: "transparent"
-  WlrLayershell.namespace: "mikhail-musicbee-mini"
+  WlrLayershell.namespace: "music-desktop-mini"
   WlrLayershell.layer: WlrLayer.Bottom
   // The keyboard comes here only while the pointer is on the song list, so a
   // typed letter can find an artist (see typeAhead in MiniView.qml)
@@ -26,14 +26,14 @@ PanelWindow {
   mask: Region { item: view.yielding ? nothing : view.hitItem }
 
   // ------------------------------------- stepping aside for quick settings
-  // The quick-settings widget (mikhail.bluetooth-desktop) opens its card on
+  // A quick-settings desktop widget can open its card on
   // the same left edge and the same layer, and this window can end up above
   // it: then it hides the bottom of the card and takes the pointer, which
   // closes the card. While an open card reaches down to here, this fades out
   // and lets the pointer through. That widget writes where its card is.
   property var quickCard: null
   FileView {
-    path: Quickshell.env("XDG_RUNTIME_DIR") + "/mikhail-quick-settings-card.json"
+    path: Quickshell.env("XDG_RUNTIME_DIR") + "/quick-settings-card.json"
     watchChanges: true
     printErrors: false
     onFileChanged: reload()

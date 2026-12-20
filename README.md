@@ -62,20 +62,20 @@ song's own loudest moments, so quiet and loud tracks move them alike.
 Each one turns on or off in the bar widget's popup (the gear → Effects). The
 small dot on an effect's chip picks its colour: the cover's (default) or one of
 9 fixed colours. The choice is kept in
-`~/.local/state/mikhail.musicbee-desktop/effects.json`
+`~/.local/state/music-desktop/effects.json`
 (`{"sparks": false, "color_rays": "#4d8dff"}`) and the widgets follow it live.
 
 ## Using it
 
 | What | How |
 | --- | --- |
-| Turn the mode on/off | <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>, MusicBee's **View → Desktop Mode**, or `omarchy-shell mikhail.musicbee-desktop toggle` |
+| Turn the mode on/off | <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>, MusicBee's **View → Desktop Mode**, or `omarchy-shell music-desktop toggle` |
 | Play / pause | Click the record |
 | Move through the song | Scroll on the record (5 s a notch), or grab it and turn it (one turn = 30 s) |
 | Change MusicBee's volume | Scroll on the centre cover (2 % a notch); a ring and the percentage show while it changes |
 | Lyrics instead of the centre cover | Right-click the centre cover (again for the cover); scroll to look through them, they follow the song again after 4 s |
-| Music frame round the screen on/off | Click the centre cover, or `omarchy-shell mikhail.musicbee-desktop frame on\|off\|toggle` |
-| Hide the widgets while a workspace has windows | On by default (the music player's own window does not count); `omarchy-shell mikhail.musicbee-desktop hideOnWindows on\|off\|toggle` |
+| Music frame round the screen on/off | Click the centre cover, or `omarchy-shell music-desktop frame on\|off\|toggle` |
+| Hide the widgets while a workspace has windows | On by default (the music player's own window does not count); `omarchy-shell music-desktop hideOnWindows on\|off\|toggle` |
 | Look through the queue | Scroll over the song list; it slides back to the playing song when the pointer leaves it |
 | Jump to an artist | Point at the song list and type a letter: it scrolls to the first song by an artist starting with it (<kbd>R</kbd> → R.E.M.); the same letter again goes on to the next one. <kbd>Esc</kbd> goes back to the playing song |
 | Play a song from the list | Click it |
@@ -85,7 +85,7 @@ The widgets hide while no player is open. While the mode is off, nothing runs.
 Lyrics: MusicBee's own lyrics when they are timed (LRC), else timed lyrics from
 [LRCLIB](https://lrclib.net) (free, no key; only the artist, title and length
 are sent, and each song is looked up once, cached in
-`~/.cache/mikhail.musicbee-desktop/lyrics`), else MusicBee's plain lyrics,
+`~/.cache/music-desktop/lyrics`), else MusicBee's plain lyrics,
 which then move at the song's pace. The line being sung lights up word by word,
 timed to what you hear (Bluetooth headphones' delay included).
 
@@ -112,7 +112,7 @@ on and off, and the **language**. *Auto* follows Omarchy's (Setup → Region →
 Language), or pick one from the list: English, Русский, Español, Català,
 Français, Deutsch, Italiano, Português, Polski, Українська, Nederlands, Türkçe,
 日本語, 简体中文 or 한국어. The choice is kept in
-`~/.local/state/mikhail.musicbee/language`. To add a language, copy
+`~/.local/state/music-desktop-bar/language`. To add a language, copy
 `bar-plugin/i18n/en.json` to `<code>.json`, translate the values, and add the
 code to `languages` in `Panel.qml`. The desktop widgets show no words of their
 own, so they need no translation; lyrics come in the song's language.
@@ -135,9 +135,9 @@ cd music-desktop
 
 The installer does five things:
 
-1. It copies the shell plugin to `~/.config/omarchy/plugins/mikhail.musicbee-desktop`.
+1. It copies the shell plugin to `~/.config/omarchy/plugins/music-desktop`.
 2. It turns the plugin on in `~/.config/omarchy/shell.json`, backing the file up first.
-3. It copies the bar widget to `~/.config/omarchy/plugins/mikhail.musicbee` and puts it on the bar.
+3. It copies the bar widget to `~/.config/omarchy/plugins/music-desktop-bar` and puts it on the bar.
 4. It binds <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
 5. It puts the MusicBee menu plugin into MusicBee's `Plugins` folder.
 
@@ -192,7 +192,7 @@ What's different from the Omarchy plugin:
 ```
 MusicBee (Wine) ── MusicBee Remote, TCP :3000 ──▶ bridge.py ──JSON lines──▶ Desktop.qml
 PipeWire ─────────────────────────────────────▶ cava ──levels──────────────▶ CenterWindow.qml, FrameWindow.qml
-MusicBee "View → Desktop Mode" ─▶ ~/.local/state/mikhail.musicbee-desktop/enabled ◀── Super+Alt+M
+MusicBee "View → Desktop Mode" ─▶ ~/.local/state/music-desktop/enabled ◀── Super+Alt+M
 ```
 
 - **`shell-plugin/`** is an Omarchy shell *service* plugin. `DeskModel.qml` and
