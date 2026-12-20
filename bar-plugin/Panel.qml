@@ -522,6 +522,61 @@ Panel {
     onLoaded: root.deskOn = text().trim() === "1"
   }
 
+  // The centre widget's effects: effects.json {"rays": false, ...}, a missing
+  // name means on. The frame has its own file (off unless "1"); a click on
+  // the cover writes it too.
+  readonly property var deskFxNames: ["rays", "spin", "halo", "breathe", "rings", "sparks", "aura", "frame"]
+  property var deskFx: ({})
+  property bool deskFrame: false
+  function deskFxOn(name) { return name === "frame" ? root.deskFrame : root.deskFx[name] !== false }
+  function writeDeskFx(next) {
+    root.deskFx = next
+    Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1\" && printf '%s\\n' \"$2\" > \"$1/effects.json\"",
+                             "sh", root.deskStateDir, JSON.stringify(next)])
+  }
+  function setDeskFx(name, on) {
+    if (name === "frame") { root.deskFrame = on; root.writeDeskSetting("frame", on); return }
+    var next = Object.assign({}, root.deskFx)
+    next[name] = on
+    root.writeDeskFx(next)
+  }
+  // Effects that have a colour: the cover's ("") or one picked here.
+  readonly property var deskFxColored: ["rays", "halo", "rings", "sparks", "aura", "frame"]
+  readonly property var deskSwatches: ["#ffffff", "#f5c451", "#ff8a3c", "#ff4d5e", "#ff5fd2",
+                                       "#a66bff", "#4d8dff", "#3ce0e0", "#5ee07a"]
+  // the effect whose colour row is open ("" = none)
+  property string deskColorFor: ""
+  onShowSettingsChanged: deskColorFor = ""
+  function deskFxColor(name) {
+    var c = String(root.deskFx["color_" + name] || "")
+    return /^#[0-9a-fA-F]{6}$/.test(c) ? c : ""
+  }
+  function setDeskFxColor(name, hex) {
+    var next = Object.assign({}, root.deskFx)
+    if (hex) next["color_" + name] = hex
+    else delete next["color_" + name]
+    root.writeDeskFx(next)
+  }
+
+  FileView {
+    path: root.deskStateDir + "/effects.json"
+    printErrors: false
+    watchChanges: true
+    onFileChanged: reload()
+    onLoaded: {
+      try { var d = JSON.parse(text()); root.deskFx = d && typeof d === "object" ? d : {} }
+      catch (e) { root.deskFx = {} }
+    }
+  }
+
+  FileView {
+    path: root.deskStateDir + "/frame"
+    printErrors: false
+    watchChanges: true
+    onFileChanged: reload()
+    onLoaded: root.deskFrame = text().trim() === "1"
+  }
+
   FileView {
     path: root.deskStateDir + "/hide-on-windows"
     printErrors: false
@@ -612,6 +667,92 @@ Panel {
             onClicked: { root.deskHideOnWindows = !root.deskHideOnWindows; root.writeDeskSetting("hide-on-windows", root.deskHideOnWindows) }
           }
 
+          Text {
+            width: parent.width
+            topPadding: Style.space(6)
+            text: root.tr("effects")
+            color: root.ink
+            opacity: root.deskOn ? 0.6 : 0.3
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+            font.bold: true
+          }
+
+          // one small chip per effect, lit while on (a click switches it)
+          Flow {
+            width: parent.width
+            spacing: Style.space(4)
+            enabled: root.deskOn
+            opacity: enabled ? 1 : 0.45
+
+            Repeater {
+              model: root.deskFxNames
+              delegate: Rectangle {
+                id: chip
+                required property string modelData
+                readonly property bool on: root.deskFxOn(modelData)
+                width: chipText.implicitWidth + Style.space(14)
+                height: chipText.implicitHeight + Style.space(6)
+                radius: height / 2
+                color: on ? Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, chipHit.containsMouse ? 0.35 : 0.25)
+                          : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, chipHit.containsMouse ? 0.12 : 0.06)
+                border.width: 1
+                border.color: on ? Commons.Color.accent : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.18)
+                Accessible.role: Accessible.CheckBox
+                Accessible.name: chipText.text
+                Accessible.checked: on
+                readonly property bool colored: root.deskFxColored.indexOf(modelData) >= 0
+                readonly property string own: root.deskFxColor(modelData)
+                Text {
+                  id: chipText
+                  anchors.verticalCenter: parent.verticalCenter
+                  x: Style.space(7)
+                  // room on the right for the colour dot
+                  rightPadding: chip.colored ? Style.space(14) : 0
+                  text: root.tr("fx_" + chip.modelData)
+                  color: root.ink
+                  opacity: chip.on ? 1 : 0.6
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.body - 2
+                }
+                MouseArea {
+                  id: chipHit
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.setDeskFx(chip.modelData, !chip.on)
+                }
+                // the effect's colour: a cover-coloured ring for "the cover's",
+                // filled for its own; a click opens the colour row
+                Rectangle {
+                  visible: chip.colored
+                  anchors.right: parent.right
+                  anchors.rightMargin: Style.space(6)
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: Style.space(10)
+                  height: width
+                  radius: width / 2
+                  color: chip.own !== "" ? chip.own : "transparent"
+                  border.width: root.deskColorFor === chip.modelData ? 2 : 1
+                  border.color: chip.own !== "" ? Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.5) : root.ink
+                  Text {
+                    visible: chip.own === ""
+                    anchors.centerIn: parent
+                    text: "◐"
+                    color: root.ink
+                    font.pixelSize: parent.width - 2
+                  }
+                  MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -Style.space(4)
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.deskColorFor = root.deskColorFor === chip.modelData ? "" : chip.modelData
+                  }
+                }
+              }
+            }
+          }
+
           Item {
             width: parent.width
             height: langList.implicitHeight
@@ -636,8 +777,75 @@ Panel {
             }
           }
 
-          // room for the open language list (it shows up to 8 rows) inside the popup
-          Item { width: 1; height: 8 * (Style.spacing.popupRowHeight + Style.spacing.labelGap) }
+          // the colour of the effect whose dot was clicked
+          Flow {
+            width: parent.width
+            visible: root.deskColorFor !== "" && root.deskOn
+            spacing: Style.space(4)
+            Text {
+              height: Style.space(20)
+              verticalAlignment: Text.AlignVCenter
+              rightPadding: Style.space(2)
+              text: root.tr("fx_" + root.deskColorFor) + ":"
+              color: root.ink
+              opacity: 0.7
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body - 2
+            }
+            Rectangle {
+              readonly property bool picked: root.deskFxColor(root.deskColorFor) === ""
+              width: coverText.implicitWidth + Style.space(12)
+              height: Style.space(20)
+              radius: height / 2
+              color: picked ? Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.25) : "transparent"
+              border.width: 1
+              border.color: picked ? Commons.Color.accent : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.25)
+              Accessible.role: Accessible.RadioButton
+              Accessible.name: coverText.text
+              Text {
+                id: coverText
+                anchors.centerIn: parent
+                text: root.tr("fx_cover")
+                color: root.ink
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body - 2
+              }
+              MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.setDeskFxColor(root.deskColorFor, "")
+              }
+            }
+            Repeater {
+              model: root.deskSwatches
+              delegate: Rectangle {
+                required property string modelData
+                readonly property bool picked: root.deskFxColor(root.deskColorFor).toLowerCase() === modelData
+                width: Style.space(20)
+                height: width
+                radius: width / 2
+                color: modelData
+                border.width: picked ? 2 : 1
+                border.color: picked ? root.ink : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.25)
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: modelData
+                MouseArea {
+                  anchors.fill: parent
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.setDeskFxColor(root.deskColorFor, parent.modelData)
+                }
+              }
+            }
+          }
+
+          // room for the language list (up to 8 rows) inside the popup, only
+          // while it is open: the popup grows for it and shrinks back after
+          Item {
+            width: 1
+            height: langList.popupOpen
+              ? Math.min(langList.options.length, 8) * (Style.spacing.popupRowHeight + Style.spacing.labelGap)
+              : 0
+          }
         }
 
         // ---- big cover (click: open MusicBee)

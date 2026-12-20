@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "해당 작업 공간에서만; 비면 다시 나타남",
   "language": "언어",
   "auto": "자동",
-  "settings": "설정"
+  "settings": "설정",
+  "effects": "효과",
+  "fx_rays": "광선",
+  "fx_spin": "회전하는 광선",
+  "fx_halo": "후광",
+  "fx_breathe": "숨 쉬는 커버",
+  "fx_rings": "베이스 링",
+  "fx_sparks": "불꽃",
+  "fx_aura": "컬러 오라",
+  "fx_frame": "화면 테두리",
+  "fx_cover": "커버"
 }

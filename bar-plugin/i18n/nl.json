@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "Alleen op die werkruimte; terug als die leeg is",
   "language": "Taal",
   "auto": "Automatisch",
-  "settings": "Instellingen"
+  "settings": "Instellingen",
+  "effects": "Effecten",
+  "fx_rays": "Stralen",
+  "fx_spin": "Draaiende stralen",
+  "fx_halo": "Halo",
+  "fx_breathe": "Ademende hoes",
+  "fx_rings": "Basringen",
+  "fx_sparks": "Vonken",
+  "fx_aura": "Kleuraura",
+  "fx_frame": "Schermrand",
+  "fx_cover": "Hoes"
 }

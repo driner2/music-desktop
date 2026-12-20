@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "Yalnızca o çalışma alanında; boşalınca geri gelir",
   "language": "Dil",
   "auto": "Otomatik",
-  "settings": "Ayarlar"
+  "settings": "Ayarlar",
+  "effects": "Efektler",
+  "fx_rays": "Işınlar",
+  "fx_spin": "Dönen ışınlar",
+  "fx_halo": "Hale",
+  "fx_breathe": "Nefes alan kapak",
+  "fx_rings": "Bas halkaları",
+  "fx_sparks": "Kıvılcımlar",
+  "fx_aura": "Renk aurası",
+  "fx_frame": "Ekran çerçevesi",
+  "fx_cover": "Kapak"
 }

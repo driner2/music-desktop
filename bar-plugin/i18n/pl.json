@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "Tylko na tym obszarze roboczym; wracają, gdy jest pusty",
   "language": "Język",
   "auto": "Automatycznie",
-  "settings": "Ustawienia"
+  "settings": "Ustawienia",
+  "effects": "Efekty",
+  "fx_rays": "Promienie",
+  "fx_spin": "Obracające się promienie",
+  "fx_halo": "Poświata",
+  "fx_breathe": "Oddychająca okładka",
+  "fx_rings": "Pierścienie basu",
+  "fx_sparks": "Iskry",
+  "fx_aura": "Kolorowa aura",
+  "fx_frame": "Ramka ekranu",
+  "fx_cover": "Okładka"
 }

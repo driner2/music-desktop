@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "そのワークスペースのみ。空になると戻ります",
   "language": "言語",
   "auto": "自動",
-  "settings": "設定"
+  "settings": "設定",
+  "effects": "エフェクト",
+  "fx_rays": "光線",
+  "fx_spin": "回転する光線",
+  "fx_halo": "ハロー",
+  "fx_breathe": "呼吸するカバー",
+  "fx_rings": "低音リング",
+  "fx_sparks": "火花",
+  "fx_aura": "カラーオーラ",
+  "fx_frame": "画面フレーム",
+  "fx_cover": "カバー"
 }

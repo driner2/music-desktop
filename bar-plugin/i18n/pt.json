@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "Só nessa área de trabalho; voltam quando estiver vazia",
   "language": "Idioma",
   "auto": "Automático",
-  "settings": "Definições"
+  "settings": "Definições",
+  "effects": "Efeitos",
+  "fx_rays": "Raios",
+  "fx_spin": "Raios a girar",
+  "fx_halo": "Halo",
+  "fx_breathe": "Capa que respira",
+  "fx_rings": "Anéis de graves",
+  "fx_sparks": "Faíscas",
+  "fx_aura": "Aura de cor",
+  "fx_frame": "Moldura do ecrã",
+  "fx_cover": "Capa"
 }

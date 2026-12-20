@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "Nur auf diesem Arbeitsbereich; zurück, wenn er leer ist",
   "language": "Sprache",
   "auto": "Automatisch",
-  "settings": "Einstellungen"
+  "settings": "Einstellungen",
+  "effects": "Effekte",
+  "fx_rays": "Strahlen",
+  "fx_spin": "Drehende Strahlen",
+  "fx_halo": "Halo",
+  "fx_breathe": "Atmendes Cover",
+  "fx_rings": "Bass-Ringe",
+  "fx_sparks": "Funken",
+  "fx_aura": "Farbaura",
+  "fx_frame": "Bildschirmrahmen",
+  "fx_cover": "Cover"
 }

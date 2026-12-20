@@ -12,5 +12,15 @@
   "openApp": "Open %1",
   "language": "Language",
   "auto": "Auto",
-  "settings": "Settings"
+  "settings": "Settings",
+  "effects": "Effects",
+  "fx_rays": "Rays",
+  "fx_spin": "Turning rays",
+  "fx_halo": "Halo",
+  "fx_breathe": "Breathing cover",
+  "fx_rings": "Bass rings",
+  "fx_sparks": "Sparks",
+  "fx_aura": "Colour aura",
+  "fx_frame": "Screen frame",
+  "fx_cover": "Cover"
 }

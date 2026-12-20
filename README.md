@@ -29,6 +29,20 @@ The rays, rings, glow and fog take their colour from the playing album's cover, 
 each song in the list uses its own cover's colour. The colour fades when the
 song changes.
 
+### Effects
+
+Around the centre cover: **rays**, **turning rays**, a **halo** and a
+**breathing cover** that pulse with the bass, **bass rings** that spread out on
+each beat, **sparks** that fly off the cover, and a big **colour aura** behind
+it all; plus the **screen frame**. They react to the music relative to the
+song's own loudest moments, so quiet and loud tracks move them alike.
+
+Each one turns on or off in the bar widget's popup (the gear → Effects). The
+small dot on an effect's chip picks its colour: the cover's (default) or one of
+9 fixed colours. The choice is kept in
+`~/.local/state/mikhail.musicbee-desktop/effects.json`
+(`{"sparks": false, "color_rays": "#4d8dff"}`) and the widgets follow it live.
+
 ## Using it
 
 | What | How |

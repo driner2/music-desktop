@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "Solo en ese escritorio; vuelven cuando está vacío",
   "language": "Idioma",
   "auto": "Auto",
-  "settings": "Ajustes"
+  "settings": "Ajustes",
+  "effects": "Efectos",
+  "fx_rays": "Rayos",
+  "fx_spin": "Rayos girando",
+  "fx_halo": "Halo",
+  "fx_breathe": "Portada que respira",
+  "fx_rings": "Anillos de graves",
+  "fx_sparks": "Chispas",
+  "fx_aura": "Aura de color",
+  "fx_frame": "Marco de pantalla",
+  "fx_cover": "Portada"
 }
