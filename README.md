@@ -2,7 +2,7 @@
 
 Desktop widgets for [MusicBee](https://getmusicbee.com) running under Wine on
 [Omarchy](https://omarchy.org), and for any other player that speaks MPRIS
-(Spotify, Firefox, Chromium, VLC, mpv, Strawberry, ...): MusicBee comes first,
+(Spotify, VLC, mpv, Strawberry, ...; not browsers, whose videos aren't music): MusicBee comes first,
 another player takes over while it plays and MusicBee does not. The song list
 round the record shows the player's queue when it shares one (MPRIS
 TrackList: VLC, for one), else the songs it has played (kept across restarts); clicking one plays it.
@@ -50,7 +50,8 @@ Lyrics: MusicBee's own lyrics when they are timed (LRC), else timed lyrics from
 [LRCLIB](https://lrclib.net) (free, no key; only the artist, title and length
 are sent, and each song is looked up once, cached in
 `~/.cache/mikhail.musicbee-desktop/lyrics`), else MusicBee's plain lyrics,
-which then move at the song's pace.
+which then move at the song's pace. The line being sung lights up word by word,
+timed to what you hear (Bluetooth headphones' delay included).
 
 The song list re-reads MusicBee's queue every 20 seconds, so songs added to
 it show up even when MusicBee doesn't announce them. A cover is read again

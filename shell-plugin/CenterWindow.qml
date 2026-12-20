@@ -205,7 +205,13 @@ PanelWindow {
         property double baseAt: 0
         Connections {
           target: win.desk
-          function onPosChanged() { lyricsView.baseMs = desk.pos; lyricsView.baseAt = Date.now(); lyricsView.clock = desk.pos }
+          // the position minus the audio delay = what is heard right now
+          function onPosChanged() {
+            var heard = desk.pos - desk.lag
+            var guess = lyricsView.baseMs + Date.now() - lyricsView.baseAt
+            if (desk.playing && Math.abs(heard - guess) < 120) return   // tiny drift: keep it smooth
+            lyricsView.baseMs = heard; lyricsView.baseAt = Date.now(); lyricsView.clock = heard
+          }
         }
         Timer {
           interval: 40
@@ -219,10 +225,23 @@ PanelWindow {
           if (i >= lines.length) return total
           return synced ? lines[i].t : total * i / lines.length
         }
+        // when the singing of line i ends: the next line's start, but no
+        // later than ~110 ms a letter, so a long instrumental gap after
+        // it does not make the words crawl
+        function lineEnd(i) {
+          var a = lineStart(i), b = lineStart(i + 1)
+          return synced ? Math.min(b, a + Math.max(1500, lines[i].s.length * 110)) : b
+        }
+        // #AARRGGBB for StyledText's <font color>
+        function argb(c, a) {
+          function h(v) { return ("0" + Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16)).slice(-2) }
+          return "#" + h(a) + h(c.r) + h(c.g) + h(c.b)
+        }
         readonly property int current: {
           if (!synced) return total > 0 ? Math.min(lines.length - 1, Math.floor(lines.length * clock / total)) : 0
-          var i = -1
-          while (i + 1 < lines.length && lines[i + 1].t <= clock) i++
+          // switch a little early, so the line is in place when it is sung
+          var i = -1, t = clock + 300
+          while (i + 1 < lines.length && lines[i + 1].t <= t) i++
           return i
         }
         // the wheel takes over for a while, then the text follows the song again
@@ -252,7 +271,7 @@ PanelWindow {
           }
           Behavior on contentY {
             enabled: !lyricsView.manual
-            NumberAnimation { duration: 900; easing.type: Easing.InOutQuad }
+            NumberAnimation { duration: 450; easing.type: Easing.OutCubic }
           }
 
           Column {
@@ -274,13 +293,29 @@ PanelWindow {
                   // narrower than the area, so the sung line still fits at 1.1x
                   width: lyricsBody.width * 0.9
                   x: lyricsBody.width * 0.05
-                  textFormat: Text.PlainText
-                  text: modelData.s || " "
+                  textFormat: now ? Text.StyledText : Text.PlainText
+                  text: now ? sungHtml : (modelData.s || " ")
                   wrapMode: Text.Wrap
                   horizontalAlignment: Text.AlignHCenter
                   readonly property color ink: lyricsView.light ? "#1a1b23" : "white"
                   // the sung line: still to come dim, the sung part filled in
                   color: now ? Qt.rgba(ink.r, ink.g, ink.b, 0.4) : ink
+                  // the sung line lights up word by word (time shared by
+                  // letters); the word being sung brightens as it goes
+                  readonly property string sungHtml: {
+                    if (!now) return ""
+                    var parts = (modelData.s || " ").split(/(\s+)/), letters = 0
+                    parts.forEach(function(w) { if (!/^\s*$/.test(w)) letters += w.length })
+                    var done = fill * letters, acc = 0, out = ""
+                    parts.forEach(function(w) {
+                      var esc = w.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                      if (/^\s*$/.test(w)) { out += esc; return }
+                      var k = Math.max(0, Math.min(1, (done - acc) / w.length))
+                      acc += w.length
+                      out += "<font color=\"" + lyricsView.argb(ink, 0.4 + 0.6 * k) + "\">" + esc + "</font>"
+                    })
+                    return out
+                  }
                   property real base: now ? 1 : 0.4
                   Behavior on base { NumberAnimation { duration: 300 } }
                   // fades out smoothly towards the top and bottom edges
@@ -291,39 +326,11 @@ PanelWindow {
                   font.pixelSize: now ? 14 : 13
                   font.bold: now
                   renderType: Text.CurveRendering
-                  // the sung line fills with colour as it goes, left to right
-                  // and row by row (rows count as equally long)
+                  // how far through the sung line we are, 0..1
                   readonly property real fill: {
                     if (!now) return 0
-                    var a = lyricsView.lineStart(index), b = lyricsView.lineStart(index + 1)
+                    var a = lyricsView.lineStart(index), b = lyricsView.lineEnd(index)
                     return b > a ? Math.max(0, Math.min(1, (lyricsView.clock - a) / (b - a))) : 1
-                  }
-                  Repeater {
-                    model: parent.now ? parent.lineCount : 0
-                    delegate: Item {
-                      id: fillRow
-                      required property int index
-                      readonly property Text line: parent
-                      readonly property real rowH: line.contentHeight / Math.max(1, line.lineCount)
-                      x: (line.width - line.contentWidth) / 2
-                      y: index * rowH
-                      height: rowH
-                      width: line.contentWidth * Math.max(0, Math.min(1, line.fill * line.lineCount - index))
-                      clip: true
-                      Text {
-                        x: -fillRow.x
-                        y: -fillRow.y
-                        width: fillRow.line.width
-                        textFormat: Text.PlainText
-                        text: fillRow.line.text
-                        wrapMode: Text.Wrap
-                        horizontalAlignment: Text.AlignHCenter
-                        color: fillRow.line.ink
-                        renderType: Text.CurveRendering
-                        font: fillRow.line.font
-                        lineHeight: fillRow.line.lineHeight
-                      }
-                    }
                   }
                   lineHeight: 1.15
                 }
