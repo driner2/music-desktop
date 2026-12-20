@@ -1,0 +1,16 @@
+{
+  "nothingPlaying": "%1 — 재생 중인 항목 없음",
+  "play": "재생",
+  "pause": "일시정지",
+  "stop": "정지",
+  "previous": "이전",
+  "next": "다음",
+  "openApp": "%1 열기",
+  "desktopWidgets": "데스크톱 위젯",
+  "desktopWidgetsHint": "데스크톱의 레코드와 광선",
+  "hideOnWindows": "창이 열려 있으면 숨기기",
+  "hideOnWindowsHint": "해당 작업 공간에서만; 비면 다시 나타남",
+  "language": "언어",
+  "auto": "자동",
+  "settings": "설정"
+}

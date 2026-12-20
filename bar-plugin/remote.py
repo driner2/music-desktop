@@ -250,6 +250,9 @@ class Bridge:
                 self.emit()
             if self.sock is not None and self.handshook and now >= self.next_poll:
                 self.send("nowplayingposition", None)
+                # Ask for the play state too: a missed "Paused" broadcast would
+                # otherwise keep MusicBee "Playing" and hide the other player.
+                self.send("playerstatus", None)
                 self.next_poll = now + 1.0
             rlist = [sys.stdin] + ([self.sock] if self.sock is not None else [])
             ready, _, _ = select.select(rlist, [], [], 0.25)

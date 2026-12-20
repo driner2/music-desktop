@@ -25,9 +25,14 @@ Panel {
   // The language: "" follows Omarchy's (Setup > Region > Language), else a
   // catalog picked in the popup, kept in ~/.local/state/mikhail.musicbee/language.
   readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/mikhail.musicbee"
+  // Each has i18n/<value>.json; the value is Omarchy's code, so Auto finds it too.
   readonly property var languages: [
-    { value: "", label: "Auto" }, { value: "en", label: "EN", tooltip: "English" },
-    { value: "ru", label: "RU", tooltip: "Русский" }, { value: "es", label: "ES", tooltip: "Español" }
+    { value: "", label: "Auto" },
+    { value: "en", label: "English" }, { value: "ru", label: "Русский" }, { value: "es", label: "Español" },
+    { value: "ca", label: "Català" }, { value: "fr", label: "Français" }, { value: "de", label: "Deutsch" },
+    { value: "it", label: "Italiano" }, { value: "pt", label: "Português" }, { value: "pl", label: "Polski" },
+    { value: "uk", label: "Українська" }, { value: "nl", label: "Nederlands" }, { value: "tr", label: "Türkçe" },
+    { value: "ja", label: "日本語" }, { value: "zh-CN", label: "简体中文" }, { value: "ko", label: "한국어" }
   ]
   // Read with the shell's WatchedFile, which follows a path that changes.
   property Commons.WatchedFile languageFile: Commons.WatchedFile { path: root.stateDir + "/language" }
@@ -64,9 +69,15 @@ Panel {
   //    hides the icon), and a fallback for track/state if the plugin is not
   //    loaded. Fallback commands go through ctl.sh (Wine command line).
   property bool remoteConnected: false
+  // The popup's settings (desktop widgets, language) sit behind its gear.
+  property bool showSettings: false
+  onOpenedChanged: if (!opened) showSettings = false
   property string app: "musicbee"      // whose song this is (remote.py)
   readonly property bool otherApp: remoteConnected && app !== "musicbee"
-  readonly property var appEntry: otherApp ? DesktopEntries.heuristicLookup(app) : null
+  readonly property var appEntry: {
+    var appsLoaded = DesktopEntries.applications.values.length   // look again once apps load (as the dock does)
+    return otherApp && appsLoaded > 0 ? DesktopEntries.heuristicLookup(app) : null
+  }
   readonly property string appName: !otherApp ? "MusicBee" : appEntry && appEntry.name ? appEntry.name : app
   readonly property string appIcon: otherApp && appEntry && appEntry.icon ? Quickshell.iconPath(appEntry.icon, true) : ""
 
@@ -550,8 +561,88 @@ Panel {
         anchors.top: parent.top
         spacing: Style.space(12)
 
+        // ---- settings (the gear): instead of the player while open
+        Column {
+          width: parent.width
+          spacing: Style.space(4)
+          visible: root.showSettings
+
+          Item {
+            width: parent.width
+            height: backGear.implicitHeight
+            Text {
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              text: root.tr("settings")
+              color: root.ink
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+              font.bold: true
+            }
+            Button {
+              id: backGear
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              iconText: "󰒓"
+              tooltipText: root.tr("settings")
+              foreground: Commons.Color.accent
+              horizontalPadding: Style.spacing.controlPaddingX
+              verticalPadding: Style.spacing.controlPaddingY
+              onClicked: root.showSettings = false
+            }
+          }
+
+          Toggle {
+            width: parent.width
+            label: root.tr("desktopWidgets")
+            foreground: root.ink
+            fontFamily: root.fontFamily
+            checked: root.deskOn
+            onClicked: { root.deskOn = !root.deskOn; root.writeDeskSetting("enabled", root.deskOn) }
+          }
+
+          Toggle {
+            width: parent.width
+            enabled: root.deskOn
+            opacity: enabled ? 1 : 0.45
+            label: root.tr("hideOnWindows")
+            foreground: root.ink
+            fontFamily: root.fontFamily
+            checked: root.deskHideOnWindows
+            onClicked: { root.deskHideOnWindows = !root.deskHideOnWindows; root.writeDeskSetting("hide-on-windows", root.deskHideOnWindows) }
+          }
+
+          Item {
+            width: parent.width
+            height: langList.implicitHeight
+            Text {
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              text: root.tr("language")
+              color: root.ink
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+            }
+            Dropdown {
+              id: langList
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(160)
+              showLabel: false
+              options: root.languages.map(function(l) { return l.value === "" ? { value: "", label: root.tr("auto") } : l })
+              value: root.language
+              fontFamily: root.fontFamily
+              onChanged: function(v) { root.setLanguage(v) }
+            }
+          }
+
+          // room for the open language list (it shows up to 8 rows) inside the popup
+          Item { width: 1; height: 8 * (Style.spacing.popupRowHeight + Style.spacing.labelGap) }
+        }
+
         // ---- big cover (click: open MusicBee)
         Cover {
+          visible: !root.showSettings
           id: bigCover
           width: parent.width
           height: width
@@ -568,6 +659,7 @@ Panel {
 
         // ---- title / artist
         Column {
+          visible: !root.showSettings
           width: parent.width
           spacing: Style.space(2)
 
@@ -601,7 +693,7 @@ Panel {
         Item {
           id: seek
           width: parent.width
-          visible: root.remoteConnected && root.totalMs > 0
+          visible: !root.showSettings && root.remoteConnected && root.totalMs > 0
           implicitHeight: track.height + Style.space(6) + timeRow.implicitHeight
 
           property bool dragging: false
@@ -695,6 +787,7 @@ Panel {
 
         // ---- controls (below the cover)
         Row {
+          visible: !root.showSettings
           anchors.horizontalCenter: parent.horizontalCenter
           spacing: Style.space(6)
           // Transport controls keep their order in every language.
@@ -752,57 +845,15 @@ Panel {
             verticalPadding: Style.spacing.controlPaddingY
             onClicked: { root.send("Focus"); root.close() }
           }
-        }
 
-        // ---- desktop widgets (the record and the rays on the desktop)
-        PanelSeparator { width: parent.width }
-
-        Column {
-          width: parent.width
-          spacing: Style.space(4)
-
-          Toggle {
-            width: parent.width
-            label: root.tr("desktopWidgets")
-            foreground: root.ink
-            fontFamily: root.fontFamily
-            checked: root.deskOn
-            onClicked: { root.deskOn = !root.deskOn; root.writeDeskSetting("enabled", root.deskOn) }
-          }
-
-          Toggle {
-            width: parent.width
-            enabled: root.deskOn
-            opacity: enabled ? 1 : 0.45
-            label: root.tr("hideOnWindows")
-            foreground: root.ink
-            fontFamily: root.fontFamily
-            checked: root.deskHideOnWindows
-            onClicked: { root.deskHideOnWindows = !root.deskHideOnWindows; root.writeDeskSetting("hide-on-windows", root.deskHideOnWindows) }
-          }
-
-          Item {
-            width: parent.width
-            height: langGroup.implicitHeight
-            Text {
-              anchors.left: parent.left
-              anchors.verticalCenter: parent.verticalCenter
-              text: root.tr("language")
-              color: root.ink
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.body
-            }
-            ButtonGroup {
-              id: langGroup
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              options: root.languages.map(function(l) { return l.value === "" ? { value: "", label: root.tr("auto") } : l })
-              value: root.language
-              foreground: root.ink
-              fontFamily: root.fontFamily
-              focusable: false
-              onChanged: function(v) { root.setLanguage(v) }
-            }
+          Button {
+            iconText: "󰒓"
+            tooltipText: root.tr("settings")
+            foreground: root.showSettings ? Commons.Color.accent : root.ink
+            anchors.verticalCenter: parent.verticalCenter
+            horizontalPadding: Style.spacing.controlPaddingX
+            verticalPadding: Style.spacing.controlPaddingY
+            onClicked: root.showSettings = !root.showSettings
           }
         }
       }

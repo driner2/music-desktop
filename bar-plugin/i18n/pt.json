@@ -1,0 +1,16 @@
+{
+  "nothingPlaying": "%1 — nada a tocar",
+  "play": "Reproduzir",
+  "pause": "Pausa",
+  "stop": "Parar",
+  "previous": "Anterior",
+  "next": "Seguinte",
+  "openApp": "Abrir %1",
+  "desktopWidgets": "Widgets no ambiente de trabalho",
+  "desktopWidgetsHint": "O disco e os raios no ambiente de trabalho",
+  "hideOnWindows": "Ocultar com janelas abertas",
+  "hideOnWindowsHint": "Só nessa área de trabalho; voltam quando estiver vazia",
+  "language": "Idioma",
+  "auto": "Automático",
+  "settings": "Definições"
+}

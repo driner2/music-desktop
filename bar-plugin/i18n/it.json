@@ -1,0 +1,16 @@
+{
+  "nothingPlaying": "%1 — niente in riproduzione",
+  "play": "Riproduci",
+  "pause": "Pausa",
+  "stop": "Ferma",
+  "previous": "Precedente",
+  "next": "Successivo",
+  "openApp": "Apri %1",
+  "desktopWidgets": "Widget sul desktop",
+  "desktopWidgetsHint": "Il disco e i raggi sul desktop",
+  "hideOnWindows": "Nascondi con finestre aperte",
+  "hideOnWindowsHint": "Solo in quell'area di lavoro; tornano quando è vuota",
+  "language": "Lingua",
+  "auto": "Automatica",
+  "settings": "Impostazioni"
+}

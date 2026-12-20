@@ -71,9 +71,11 @@ It follows players the same way as the desktop widgets, browsers excepted.
 | Middle-click | Next song |
 | Scroll | Previous / next song |
 
-The popup also turns the desktop widgets on and off, and sets the
-**language**: *Auto* follows Omarchy's (Setup → Region → Language), or pick
-English, Русский or Español. The choice is kept in
+The gear in the popup swaps the player for its settings: the desktop widgets
+on and off, and the **language**. *Auto* follows Omarchy's (Setup → Region →
+Language), or pick one from the list: English, Русский, Español, Català,
+Français, Deutsch, Italiano, Português, Polski, Українська, Nederlands, Türkçe,
+日本語, 简体中文 or 한국어. The choice is kept in
 `~/.local/state/mikhail.musicbee/language`. To add a language, copy
 `bar-plugin/i18n/en.json` to `<code>.json`, translate the values, and add the
 code to `languages` in `Panel.qml`. The desktop widgets show no words of their

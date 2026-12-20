@@ -1,0 +1,16 @@
+{
+  "nothingPlaying": "%1 — er speelt niets",
+  "play": "Afspelen",
+  "pause": "Pauze",
+  "stop": "Stoppen",
+  "previous": "Vorige",
+  "next": "Volgende",
+  "openApp": "%1 openen",
+  "desktopWidgets": "Bureaubladwidgets",
+  "desktopWidgetsHint": "De plaat en de stralen op het bureaublad",
+  "hideOnWindows": "Verbergen bij open vensters",
+  "hideOnWindowsHint": "Alleen op die werkruimte; terug als die leeg is",
+  "language": "Taal",
+  "auto": "Automatisch",
+  "settings": "Instellingen"
+}
