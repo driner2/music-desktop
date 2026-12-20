@@ -17,10 +17,11 @@ a = Analysis([os.path.join(root, "app", "main.py")],
              datas=datas,
              hiddenimports=["bridge", "desktop_layer", "levels", "players"])
 # Qt parts the widgets never use (PySide6 brings all of Qt: ~400 MB of it)
+# (not ShaderTools: the frame's fade, Qt5Compat's OpacityMask, loads it)
 UNUSED = ("WebEngine", "Qt3D", "3D", "Multimedia", "SpatialAudio", "Charts", "DataVisualization", "Graphs",
           "Location", "Positioning", "Pdf", "Designer", "TextToSpeech", "RemoteObjects", "Scxml", "Sensors",
           "WebView", "WebChannel", "WebSockets", "QtTest", "VirtualKeyboard", "Bluetooth", "Nfc", "SerialPort",
-          "Sql", "Help", "Lottie", "ShaderTools", "QuickControls2Material", "QuickControls2Imagine",
+          "Sql", "Help", "Lottie", "QuickControls2Material", "QuickControls2Imagine",
           "QuickControls2Universal", "QuickControls2FluentWinUI3", "translations")
 keep = lambda entries: [e for e in entries if not any(u in e[0] for u in UNUSED)]
 a.binaries, a.datas = keep(a.binaries), keep(a.datas)
