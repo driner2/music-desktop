@@ -19,7 +19,7 @@ import threading
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(BASE, "shell-plugin"))
 
-from PySide6.QtCore import QObject, QRect, QSettings, QStandardPaths, QUrl, Property, Signal, Slot
+from PySide6.QtCore import QObject, QRect, QSettings, QStandardPaths, QUrl, Property, Signal, Slot, qInstallMessageHandler
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication, QIcon, QPainter, QPixmap
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
@@ -28,6 +28,18 @@ APP = "Music Desktop"
 # the centre widget's effects, as the Omarchy bar widget names them
 EFFECTS = [("rays", "Rays"), ("spin", "Turning rays"), ("halo", "Halo"), ("breathe", "Breathing cover"),
            ("rings", "Bass rings"), ("sparks", "Sparks"), ("aura", "Colour aura")]
+
+
+def setup_log():
+    """Everything the app and Qt say goes to log.txt in the app's data folder:
+    a windowed build has no console, and a crash would leave no trace."""
+    folder = QStandardPaths.writableLocation(QStandardPaths.AppDataLocation)
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "log.txt")
+    sys.stdout = sys.stderr = open(path, "w", buffering=1, encoding="utf-8")
+    qInstallMessageHandler(lambda mode, context, message: print(message))
+    print(APP, "starting;", sys.platform, "; log:", path)
+    return path
 
 
 def setup_env():
@@ -75,8 +87,18 @@ class Backend(QObject):
         # commands go to the bridge's thread over a socket pair, which its
         # select() loop waits on
         self.cmd_out, cmd_in = socket.socketpair()
+        self._player = None
+        self.line.connect(self.note_player)
         b = bridge.Bridge(out=self.line.emit, inp=cmd_in, players=players.for_platform())
         threading.Thread(target=b.run, daemon=True).start()
+
+    def note_player(self, line):
+        """Logs each change of the player followed (or that there is none)."""
+        d = json.loads(line)
+        player = d.get("app") or "none (open MusicBee with MusicBee Remote, or play something)"
+        if player != self._player:
+            self._player = player
+            print("player:", player)
 
     def get_enabled(self):
         return self._enabled
@@ -185,6 +207,12 @@ def make_tray(app, backend):
     # a plain click turns the widgets on and off (the menu is on right-click)
     tray.activated.connect(lambda why: why == QSystemTrayIcon.Trigger and backend.set_enabled(not backend.enabled))
     tray.show()
+    # the first time: say where it is, since nothing shows until music plays
+    settings = QSettings()
+    if not settings.value("greeted", False, bool):
+        settings.setValue("greeted", True)
+        tray.showMessage(APP, "Running here in the tray. The widgets appear on the desktop "
+                              "while music plays; right-click this icon for the menu.")
     return tray, menu
 
 
@@ -193,6 +221,7 @@ def main():
     app.setApplicationName(APP)
     app.setOrganizationName("music-desktop")
     app.setQuitOnLastWindowClosed(False)
+    log = setup_log()
     setup_env()
 
     # the play/pause/note icons: the UI font falls back to them for glyphs it lacks
@@ -206,8 +235,10 @@ def main():
     engine.rootContext().setContextProperty("backend", backend)
     engine.load(QUrl.fromLocalFile(os.path.join(BASE, "app", "qml", "Main.qml")))
     if not engine.rootObjects():
+        print("The widgets' QML failed to load (see above)")
         sys.exit(1)
     tray = make_tray(app, backend)  # noqa: F841 (kept alive)
+    print("running; the log is", log)
     sys.exit(app.exec())
 
 

@@ -27,6 +27,26 @@ jobs:
       - run: pip install -r app/requirements.txt pyinstaller
       - run: python app/levels.py
       - run: pyinstaller --noconfirm app/music-desktop.spec
+      - name: Linux libraries Qt needs to start
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y libegl1 libxkbcommon0 libfontconfig1
+      - name: Smoke test (the built app starts and keeps running)
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          case "${{ runner.os }}" in
+            Windows) exe="dist/Music Desktop/Music Desktop.exe"; log="$APPDATA/music-desktop/Music Desktop/log.txt" ;;
+            macOS)   exe="dist/Music Desktop.app/Contents/MacOS/Music Desktop"; log="$HOME/Library/Application Support/music-desktop/Music Desktop/log.txt" ;;
+            Linux)   exe="dist/Music Desktop/Music Desktop"; log="$HOME/.local/share/music-desktop/Music Desktop/log.txt" ;;
+          esac
+          "$exe" &
+          pid=$!
+          sleep 20
+          cat "$log" || echo "no log at $log"
+          kill -0 "$pid"                      # it is still running
+          grep -q "^running" "$log"           # and got as far as the event loop
+          if [[ "${{ runner.os }}" == Windows ]]; then taskkill //F //IM "Music Desktop.exe"; else kill "$pid"; fi
       - name: Pack
         shell: bash
         run: |
