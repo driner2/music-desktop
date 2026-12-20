@@ -23,7 +23,7 @@ jobs:
           python-version: "3.12"
       - name: Linux build dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libglib2.0-dev pkg-config
+        run: (sudo apt-get update || true) && sudo apt-get install -y libdbus-1-dev libglib2.0-dev pkg-config
       - run: pip install -r app/requirements.txt pyinstaller
       - run: python app/levels.py
       - name: The audio thread sets the sound system up without errors or a crash
