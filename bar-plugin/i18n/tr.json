@@ -1,0 +1,16 @@
+{
+  "nothingPlaying": "%1 — hiçbir şey çalmıyor",
+  "play": "Oynat",
+  "pause": "Duraklat",
+  "stop": "Durdur",
+  "previous": "Önceki",
+  "next": "Sonraki",
+  "openApp": "%1 uygulamasını aç",
+  "desktopWidgets": "Masaüstü bileşenleri",
+  "desktopWidgetsHint": "Masaüstündeki plak ve ışınlar",
+  "hideOnWindows": "Pencereler açıkken gizle",
+  "hideOnWindowsHint": "Yalnızca o çalışma alanında; boşalınca geri gelir",
+  "language": "Dil",
+  "auto": "Otomatik",
+  "settings": "Ayarlar"
+}

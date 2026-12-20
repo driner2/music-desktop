@@ -1,0 +1,16 @@
+{
+  "nothingPlaying": "%1 — no sona res",
+  "play": "Reprodueix",
+  "pause": "Pausa",
+  "stop": "Atura",
+  "previous": "Anterior",
+  "next": "Següent",
+  "openApp": "Obre %1",
+  "desktopWidgets": "Ginys a l'escriptori",
+  "desktopWidgetsHint": "El disc i els raigs a l'escriptori",
+  "hideOnWindows": "Amaga amb finestres obertes",
+  "hideOnWindowsHint": "Només en aquest escriptori; tornen quan és buit",
+  "language": "Idioma",
+  "auto": "Automàtic",
+  "settings": "Configuració"
+}

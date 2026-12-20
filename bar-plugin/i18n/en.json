@@ -11,5 +11,6 @@
   "hideOnWindowsHint": "Only on that workspace; back when it's empty",
   "openApp": "Open %1",
   "language": "Language",
-  "auto": "Auto"
+  "auto": "Auto",
+  "settings": "Settings"
 }

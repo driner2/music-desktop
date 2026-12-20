@@ -1,0 +1,16 @@
+{
+  "nothingPlaying": "%1 — rien en lecture",
+  "play": "Lecture",
+  "pause": "Pause",
+  "stop": "Arrêter",
+  "previous": "Précédent",
+  "next": "Suivant",
+  "openApp": "Ouvrir %1",
+  "desktopWidgets": "Widgets du bureau",
+  "desktopWidgetsHint": "Le disque et les rayons sur le bureau",
+  "hideOnWindows": "Masquer avec des fenêtres ouvertes",
+  "hideOnWindowsHint": "Seulement sur cet espace ; ils reviennent quand il est vide",
+  "language": "Langue",
+  "auto": "Automatique",
+  "settings": "Paramètres"
+}

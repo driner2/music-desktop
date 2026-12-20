@@ -1,0 +1,16 @@
+{
+  "nothingPlaying": "%1 — keine Wiedergabe",
+  "play": "Abspielen",
+  "pause": "Pause",
+  "stop": "Stopp",
+  "previous": "Zurück",
+  "next": "Weiter",
+  "openApp": "%1 öffnen",
+  "desktopWidgets": "Desktop-Widgets",
+  "desktopWidgetsHint": "Die Platte und die Strahlen auf dem Desktop",
+  "hideOnWindows": "Bei offenen Fenstern ausblenden",
+  "hideOnWindowsHint": "Nur auf diesem Arbeitsbereich; zurück, wenn er leer ist",
+  "language": "Sprache",
+  "auto": "Automatisch",
+  "settings": "Einstellungen"
+}

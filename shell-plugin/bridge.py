@@ -993,6 +993,7 @@ class Bridge:
             if now >= self.next_poll:
                 if self.sock is not None and self.handshook:
                     self.send("nowplayingposition", None)
+                    self.send("playerstatus", None)   # a missed "Paused" must not stick
                 was = self.mpris.state.get("path")
                 self.mpris.poll()             # other players, MPRIS
                 if self.source() == "mpris" and self.mpris.state.get("path") != was:

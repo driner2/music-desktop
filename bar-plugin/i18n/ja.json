@@ -1,0 +1,16 @@
+{
+  "nothingPlaying": "%1 — 再生していません",
+  "play": "再生",
+  "pause": "一時停止",
+  "stop": "停止",
+  "previous": "前へ",
+  "next": "次へ",
+  "openApp": "%1 を開く",
+  "desktopWidgets": "デスクトップウィジェット",
+  "desktopWidgetsHint": "デスクトップのレコードと光線",
+  "hideOnWindows": "ウィンドウがあるときは隠す",
+  "hideOnWindowsHint": "そのワークスペースのみ。空になると戻ります",
+  "language": "言語",
+  "auto": "自動",
+  "settings": "設定"
+}

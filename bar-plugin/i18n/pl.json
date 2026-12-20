@@ -1,0 +1,16 @@
+{
+  "nothingPlaying": "%1 — nic nie gra",
+  "play": "Odtwórz",
+  "pause": "Pauza",
+  "stop": "Zatrzymaj",
+  "previous": "Poprzedni",
+  "next": "Następny",
+  "openApp": "Otwórz %1",
+  "desktopWidgets": "Widżety na pulpicie",
+  "desktopWidgetsHint": "Płyta i promienie na pulpicie",
+  "hideOnWindows": "Ukryj przy otwartych oknach",
+  "hideOnWindowsHint": "Tylko na tym obszarze roboczym; wracają, gdy jest pusty",
+  "language": "Język",
+  "auto": "Automatycznie",
+  "settings": "Ustawienia"
+}

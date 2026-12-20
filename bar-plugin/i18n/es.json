@@ -11,5 +11,6 @@
   "hideOnWindows": "Ocultar con ventanas abiertas",
   "hideOnWindowsHint": "Solo en ese escritorio; vuelven cuando está vacío",
   "language": "Idioma",
-  "auto": "Auto"
+  "auto": "Auto",
+  "settings": "Ajustes"
 }

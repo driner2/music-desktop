@@ -1,0 +1,16 @@
+{
+  "nothingPlaying": "%1 — 未在播放",
+  "play": "播放",
+  "pause": "暂停",
+  "stop": "停止",
+  "previous": "上一首",
+  "next": "下一首",
+  "openApp": "打开 %1",
+  "desktopWidgets": "桌面小部件",
+  "desktopWidgetsHint": "桌面上的唱片和光线",
+  "hideOnWindows": "有窗口时隐藏",
+  "hideOnWindowsHint": "仅限该工作区；工作区为空时恢复",
+  "language": "语言",
+  "auto": "自动",
+  "settings": "设置"
+}
