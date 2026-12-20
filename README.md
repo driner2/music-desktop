@@ -1,5 +1,27 @@
 # Music Desktop
 
+## Install
+
+**Windows:** download [music-desktop-windows.zip](https://github.com/driner2/music-desktop/releases/latest/download/music-desktop-windows.zip),
+unzip it anywhere and run `Music Desktop.exe`. If Windows warns about an
+unknown app, click *More info → Run anyway*.
+
+**macOS:** download [music-desktop-macos.zip](https://github.com/driner2/music-desktop/releases/latest/download/music-desktop-macos.zip),
+unzip it, move *Music Desktop* to Applications, and the first time
+right-click it → *Open*.
+
+**Linux:** download [music-desktop-linux.tar.gz](https://github.com/driner2/music-desktop/releases/latest/download/music-desktop-linux.tar.gz),
+unpack it and run `Music Desktop/Music Desktop`.
+
+**Omarchy:** use the shell plugin instead, which sits on the desktop layer:
+
+```sh
+git clone https://github.com/driner2/music-desktop && cd music-desktop && ./install.sh
+```
+
+The app lives in the tray (menu bar on macOS); click its icon to show or hide
+the widgets. More in [the standalone app](#windows-macos-and-linux-the-standalone-app).
+
 Desktop widgets for [MusicBee](https://getmusicbee.com) running under Wine on
 [Omarchy](https://omarchy.org), and for any other player that speaks MPRIS
 (Spotify, VLC, mpv, Strawberry, ...; not browsers, whose videos aren't music): MusicBee comes first,
@@ -103,7 +125,7 @@ own, so they need no translation; lyrics come in the song's language.
 - `python3`, `ffmpeg`, `cava`, `jq` and `socat` (the bar widget): `omarchy pkg add ffmpeg cava jq socat`
 - `qt6-5compat` for the music frame's fade (installed with Omarchy).
 
-## Install
+## Installing the Omarchy plugin
 
 ```sh
 git clone https://github.com/driner2/music-desktop
