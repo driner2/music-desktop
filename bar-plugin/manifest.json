@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "mikhail.musicbee",
+  "name": "MusicBee",
+  "version": "1.0.0",
+  "author": "mikhail",
+  "description": "Album cover on the bar with a MusicBee controls popup",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "MusicBee",
+    "description": "Album cover on the bar with a MusicBee controls popup",
+    "category": "Media",
+    "allowMultiple": false
+  }
+}

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Installs MusicBee Desktop on Omarchy:
+# Installs Music Desktop on Omarchy:
 #   1. the shell plugin  -> ~/.config/omarchy/plugins/mikhail.musicbee-desktop
 #   2. turns it on in    ~/.config/omarchy/shell.json
-#   3. Super+Alt+M       in ~/.config/hypr/bindings.lua      (skip: --no-keybind)
-#   4. the MusicBee menu plugin (View > Desktop Mode) into MusicBee's Plugins folder
+#   3. the bar widget    -> ~/.config/omarchy/plugins/mikhail.musicbee, put on the bar (skip: --no-bar)
+#   4. Super+Alt+M       in ~/.config/hypr/bindings.lua      (skip: --no-keybind)
+#   5. the MusicBee menu plugin (View > Desktop Mode) into MusicBee's Plugins folder
 #
 # Run it again to update. Set MUSICBEE_PREFIX if MusicBee's Wine prefix isn't
 # ~/.local/share/wineprefixes/musicbee or ~/.wine.
@@ -11,29 +12,38 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 ID=mikhail.musicbee-desktop
+BAR_ID=mikhail.musicbee
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 PLUGIN_DIR="$CONFIG/omarchy/plugins/$ID"
 SHELL_JSON="$CONFIG/omarchy/shell.json"
 BINDINGS="$CONFIG/hypr/bindings.lua"
 keybind=1
-[[ ${1:-} == --no-keybind ]] && keybind=0
+bar=1
+for arg in "$@"; do
+  case $arg in
+    --no-keybind) keybind=0 ;;
+    --no-bar) bar=0 ;;
+    *) echo "usage: $0 [--no-keybind] [--no-bar]" >&2; exit 2 ;;
+  esac
+done
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
 
 # ------------------------------------------------------------- requirements
 missing=()
-for cmd in python3 ffmpeg cava jq; do command -v "$cmd" >/dev/null || missing+=("$cmd"); done
+for cmd in python3 ffmpeg cava jq socat; do command -v "$cmd" >/dev/null || missing+=("$cmd"); done
 if ((${#missing[@]})); then
   say "Missing: ${missing[*]}"
   echo "Install them with:  omarchy pkg add ${missing[*]}"
-  echo "(cava only drives the music-reactive rays; ffmpeg reads the covers of the next songs)"
+  echo "(cava only drives the music-reactive rays; ffmpeg reads the covers of the next songs;"
+  echo " socat lets the bar widget see MusicBee's window change)"
   [[ " ${missing[*]} " == *" jq "* || " ${missing[*]} " == *" python3 "* ]] && exit 1
 fi
 
 # ------------------------------------------------------------- shell plugin
 say "Installing the shell plugin to $PLUGIN_DIR"
 mkdir -p "$PLUGIN_DIR"
-cp shell-plugin/* "$PLUGIN_DIR/"
+find shell-plugin -maxdepth 1 -type f -exec cp {} "$PLUGIN_DIR/" \;   # files only: not __pycache__
 
 if [[ -f $SHELL_JSON ]]; then
   if jq -e --arg id "$ID" '.plugins // [] | any(.id == $id)' "$SHELL_JSON" >/dev/null; then
@@ -46,6 +56,20 @@ if [[ -f $SHELL_JSON ]]; then
   fi
 else
   echo "No $SHELL_JSON: add {\"id\": \"$ID\"} to \"plugins\" in your shell config yourself"
+fi
+
+# --------------------------------------------------------------- bar widget
+if ((bar)); then
+  BAR_DIR="$CONFIG/omarchy/plugins/$BAR_ID"
+  say "Installing the bar widget to $BAR_DIR"
+  mkdir -p "$BAR_DIR/i18n"
+  find bar-plugin -maxdepth 1 -type f -exec cp {} "$BAR_DIR/" \;
+  cp bar-plugin/i18n/*.json "$BAR_DIR/i18n/"
+  if command -v omarchy >/dev/null && omarchy bar put "$BAR_ID" right >/dev/null; then
+    echo "On the bar (right side). Its popup has the language: Auto, English, Русский, Español"
+  else
+    echo "Put it on the bar yourself:  omarchy bar put $BAR_ID right"
+  fi
 fi
 
 # ------------------------------------------------------------------ keybind

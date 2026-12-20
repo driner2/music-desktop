@@ -1,0 +1,15 @@
+{
+  "nothingPlaying": "%1 — nothing playing",
+  "play": "Play",
+  "pause": "Pause",
+  "stop": "Stop",
+  "previous": "Previous",
+  "next": "Next",
+  "desktopWidgets": "Desktop widgets",
+  "desktopWidgetsHint": "The record and the rays on the desktop",
+  "hideOnWindows": "Hide when windows are open",
+  "hideOnWindowsHint": "Only on that workspace; back when it's empty",
+  "openApp": "Open %1",
+  "language": "Language",
+  "auto": "Auto"
+}
