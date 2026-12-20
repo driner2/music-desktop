@@ -56,6 +56,8 @@ Item {
   property bool connected: false
   property bool playing: false
   property string app: ""
+  // "musicbee" (through MusicBee Remote, with its queue) or "other"
+  property string source: ""
   property string title: ""
   property string artist: ""
   property string cover: ""
@@ -105,6 +107,7 @@ Item {
     if (!root.connected) { root.playing = false; return }
     root.playing = d.playing === true
     root.app = String(d.app || "").toLowerCase()
+    root.source = String(d.source || "")
     root.title = String(d.title || "")
     root.artist = String(d.artist || "")
     root.cover = String(d.cover || "")

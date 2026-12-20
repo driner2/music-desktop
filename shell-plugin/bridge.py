@@ -7,6 +7,7 @@ when it shares one (MPRIS TrackList), else the songs it has played.
 
 stdout: one JSON line whenever something changes
   {"connected": true, "playing": true, "state": "Playing",
+   "source": "musicbee",              "musicbee" (MusicBee Remote) or "other"
    "app": "spotify",                  the player's window class (app id)
    "title": "...", "artist": "...", "album": "...", "cover": "/path.jpg",
    "pos": 61234, "total": 245000, "shuffle": "off", "repeat": "None",
@@ -743,7 +744,8 @@ class Bridge:
         elif src == "mpris":
             s = self.mpris.state
             prev, nxt = self.neighbours()
-            out = {"connected": True, "app": s["app"], "state": s["state"], "playing": s["state"] == "Playing",
+            out = {"connected": True, "source": "other", "app": s["app"], "state": s["state"],
+                   "playing": s["state"] == "Playing",
                    "title": s["title"], "artist": s["artist"], "album": s["album"],
                    "cover": s["cover"],
                    "lyrics": self.lyrics.get(s["artist"], s["title"], s["total"]),
@@ -754,7 +756,7 @@ class Bridge:
         else:
             s = self.state
             prev, nxt = self.neighbours()
-            out = {"connected": True, "app": "musicbee.exe",
+            out = {"connected": True, "source": "musicbee", "app": "musicbee.exe",
                    "state": s.get("state", "Stopped"),
                    "playing": s.get("state") == "Playing",
                    "title": s.get("title", ""), "artist": s.get("artist", ""),

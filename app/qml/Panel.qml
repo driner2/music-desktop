@@ -155,6 +155,31 @@ Window {
         Button { glyph: "󰒭"; onClicked: w.desk.send("next") }
       }
 
+      // MusicBee seen only through the system's media controls: no queue,
+      // covers or volume until its Remote plugin is in
+      Rectangle {
+        width: parent.width
+        height: hint.implicitHeight + 16
+        radius: 8
+        color: Qt.rgba(1, 1, 1, 0.06)
+        visible: !!w.desk && w.desk.source === "other" && w.desk.app.indexOf("musicbee") >= 0
+        Text {
+          id: hint
+          x: 10; y: 8
+          width: parent.width - 20
+          wrapMode: Text.Wrap
+          color: w.ink
+          font.pixelSize: 12
+          textFormat: Text.StyledText
+          linkColor: w.accent
+          text: "For MusicBee's song list, covers and volume, add its <b>MusicBee Remote</b> plugin: "
+                + "<a href=\"https://mbrc.kelsos.net\">download it</a>, then in MusicBee: "
+                + "Edit → Preferences → Plugins → Add Plugin, and restart MusicBee."
+          onLinkActivated: function(link) { Qt.openUrlExternally(link) }
+          MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
+        }
+      }
+
       Rectangle { width: parent.width; height: 1; color: w.line }
 
       // ----------------------------------------------------- settings

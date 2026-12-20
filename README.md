@@ -4,7 +4,11 @@
 
 **Windows:** download [music-desktop-windows.zip](https://github.com/driner2/music-desktop/releases/latest/download/music-desktop-windows.zip),
 unzip it anywhere and run `Music Desktop.exe`. If Windows warns about an
-unknown app, click *More info → Run anyway*.
+unknown app, click *More info → Run anyway*. With MusicBee, also add its
+[MusicBee Remote](https://mbrc.kelsos.net) plugin (MusicBee: *Edit →
+Preferences → Plugins → Add Plugin*, then restart MusicBee): without it the
+app still follows MusicBee, but has no song list, covers of the next songs
+or volume.
 
 **macOS:** download [music-desktop-macos.zip](https://github.com/driner2/music-desktop/releases/latest/download/music-desktop-macos.zip),
 unzip it, move *Music Desktop* to Applications, and the first time
@@ -19,8 +23,10 @@ unpack it and run `Music Desktop/Music Desktop`.
 git clone https://github.com/driner2/music-desktop && cd music-desktop && ./install.sh
 ```
 
-The app lives in the tray (menu bar on macOS); click its icon to show or hide
-the widgets. More in [the standalone app](#windows-macos-and-linux-the-standalone-app).
+The app lives in the tray (menu bar on macOS); click its icon for the player
+and the settings. The widgets show while music plays. If something goes wrong,
+its log is `log.txt` in `%APPDATA%\music-desktop\Music Desktop` (macOS:
+`~/Library/Application Support/music-desktop/Music Desktop`). More in [the standalone app](#windows-macos-and-linux-the-standalone-app).
 
 Desktop widgets for [MusicBee](https://getmusicbee.com) running under Wine on
 [Omarchy](https://omarchy.org), and for any other player that speaks MPRIS
@@ -157,8 +163,9 @@ To remove everything, run `./uninstall.sh`.
 any desktop: the centre cover with its rays and effects, the record with the
 song list, the karaoke lyrics, and the music frame. It shares its views and
 `bridge.py` with the shell plugin, so a change to either shows up in both.
-It lives in the tray (the menu bar on macOS): click the icon to show or hide
-the widgets; its menu turns on the music frame and the effects.
+It lives in the tray (the menu bar on macOS): click the icon for a popup with
+the playing song and its controls, the widgets and the music frame on and off,
+and every effect on and off with its colour.
 
 | System | Player it follows | The rays hear the music through |
 | --- | --- | --- |
@@ -182,8 +189,8 @@ What's different from the Omarchy plugin:
   icons) rather than on the desktop layer. **Win+D** (show desktop) hides
   them on Windows. Under Wayland outside Omarchy they are ordinary windows:
   there, use X11, or the shell plugin on Omarchy.
-- No hiding while a workspace has windows, no bar widget, no
-  per-effect colours and no translations (the tray menu is in English).
+- No hiding while a workspace has windows (the widgets are under them
+  anyway), no bar widget, and no translations (the popup is in English).
 - Players found through the Windows media controls can't change their volume
   or play a song picked in the list: the media controls offer neither.
 

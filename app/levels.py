@@ -10,11 +10,12 @@ a Multi-Output Device; without one the rays rest.
 import sys
 import threading
 import time
+import warnings
 
 import numpy as np
 
 BANDS = 120
-RATE = 44100
+RATE = 48000                                  # Windows' usual rate; 44100 is tried next
 BLOCK = 1024                                  # ~43 frames a second, like cava's 45
 FFT = 4096                                    # the last ~0.1 s: fine enough steps for the bass
 LOW, HIGH = 50.0, 10000.0                     # Hz, the bands' range
@@ -25,12 +26,12 @@ class Shaper:
     loudest band settles near the top whatever the volume, and bars rise at
     once and fall back gently."""
 
-    def __init__(self):
-        edges = np.geomspace(LOW, HIGH, BANDS + 1) * FFT / RATE
+    def __init__(self, rate=RATE):
+        edges = np.geomspace(LOW, HIGH, BANDS + 1) * FFT / rate
         self.lo = np.clip(edges[:-1].astype(int), 1, FFT // 2 - 1)
         self.hi = np.maximum(self.lo + 1, edges[1:].astype(int))
         # treble is weaker in music: lift it, as cava's equaliser does
-        self.weight = (np.sqrt(edges[:-1] * edges[1:]) * RATE / FFT / LOW) ** 0.5
+        self.weight = (np.sqrt(edges[:-1] * edges[1:]) * rate / FFT / LOW) ** 0.5
         self.window = np.hanning(FFT)
         self.buf = np.zeros(FFT)
         self.sens = 1.0
@@ -69,32 +70,60 @@ class Levels:
             self.thread = threading.Thread(target=self.run, daemon=True)
             self.thread.start()
 
+    def log(self, msg):
+        """Says what the audio does, once per change (in the app's log)."""
+        if msg != getattr(self, "said", None):
+            self.said = msg
+            print("audio:", msg)
+
     @staticmethod
     def source():
+        """The device to listen to, and a key that changes with the output."""
         import soundcard as sc
         if sys.platform == "darwin":
-            return next((m for m in sc.all_microphones() if "blackhole" in m.name.lower()), None)
-        return sc.get_microphone(sc.default_speaker().id, include_loopback=True)
+            mic = next((m for m in sc.all_microphones() if "blackhole" in m.name.lower()), None)
+            return mic, mic and mic.id
+        out = sc.default_speaker()
+        # by name: the loopback's id differs from the speaker's on PulseAudio
+        return sc.get_microphone(out.name, include_loopback=True), out.id
 
     def run(self):
         if sys.platform == "win32":
             import ctypes
             ctypes.windll.ole32.CoInitializeEx(None, 0)   # soundcard's COM, in this thread
-        shape = Shaper()
+        warnings.filterwarnings("ignore", message="data discontinuity")   # harmless, and every block
         while self.want:
             try:
-                mic = self.source()
+                mic, key = self.source()
                 if mic is None:
+                    self.log("no loopback device (on macOS: install BlackHole); the rays rest")
                     time.sleep(5)
                     continue
-                with mic.recorder(samplerate=RATE, blocksize=BLOCK) as rec:
-                    reopen = time.monotonic() + 5
-                    while self.want and time.monotonic() < reopen:
+                for rate in (RATE, 44100):
+                    try:
+                        rec = mic.recorder(samplerate=rate, blocksize=BLOCK).__enter__()
+                        break
+                    except Exception as e:
+                        self.log("can't record %s at %d Hz: %r" % (mic.name, rate, e))
+                else:
+                    time.sleep(5)
+                    continue
+                self.log("listening to %s at %d Hz" % (mic.name, rate))
+                shape = Shaper(rate)
+                try:
+                    check = time.monotonic() + 5
+                    while self.want:
                         levels = shape(rec.record(numframes=BLOCK))
                         if self.want:
                             self.emit(";".join(str(int(v * 1000)) for v in levels))
-                # every 5 s: follows a change of the output (headphones plugged in)
-            except Exception:                 # no sound device, or it went away
+                        if time.monotonic() > check:      # another output (headphones plugged in)?
+                            check = time.monotonic() + 5
+                            if self.source()[1] != key:
+                                break
+                finally:
+                    rec.__exit__(None, None, None)
+            except Exception as e:                # no sound device, or it went away
+                self.log("stopped: %r" % e)
                 time.sleep(2)
 
 
