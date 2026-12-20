@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 musicbee-plugin/MusicBeeInterface.cs
+app/.venv/
+build/
+dist/

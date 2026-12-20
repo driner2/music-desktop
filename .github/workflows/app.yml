@@ -1,0 +1,43 @@
+# Builds the standalone app on Windows, macOS and Linux. Every run leaves the
+# three builds as artifacts; a v* tag also puts them on a GitHub release.
+name: app
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libglib2.0-dev pkg-config
+      - run: pip install -r app/requirements.txt pyinstaller
+      - run: python app/levels.py
+      - run: pyinstaller --noconfirm app/music-desktop.spec
+      - name: Pack
+        shell: bash
+        run: |
+          cd dist
+          case "${{ runner.os }}" in
+            Windows) 7z a "../music-desktop-windows.zip" "Music Desktop" ;;
+            macOS)   ditto -c -k --keepParent "Music Desktop.app" "../music-desktop-macos.zip" ;;
+            Linux)   tar czf "../music-desktop-linux.tar.gz" "Music Desktop" ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music-desktop-${{ runner.os }}
+          path: music-desktop-*.*
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: music-desktop-*.*
