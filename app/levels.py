@@ -60,13 +60,16 @@ class Levels:
     def __init__(self, emit):
         self.emit = emit                      # takes each line; "" when stopped
         self.want = False
+        self.go = threading.Event()
         self.thread = None
 
     def set_running(self, on):
         self.want = on
         if not on:
             self.emit("")                     # the rays rest at once
-        elif self.thread is None or not self.thread.is_alive():
+            return
+        self.go.set()
+        if self.thread is None:
             self.thread = threading.Thread(target=self.run, daemon=True)
             self.thread.start()
 
@@ -88,10 +91,21 @@ class Levels:
         return sc.get_microphone(out.name, include_loopback=True), out.id
 
     def run(self):
-        if sys.platform == "win32":
-            import ctypes
-            ctypes.windll.ole32.CoInitializeEx(None, 0)   # soundcard's COM, in this thread
+        """One thread for the app's whole life: on Windows soundcard sets COM up
+        (itself: doing it first breaks it) in the thread that imports it, and
+        it must be used from that thread only."""
         warnings.filterwarnings("ignore", message="data discontinuity")   # harmless, and every block
+        try:
+            import soundcard  # noqa: F401
+        except Exception as e:
+            self.log("can't use the sound system: %r; the rays rest" % e)
+            return
+        while True:
+            self.go.wait()
+            self.go.clear()
+            self.listen()
+
+    def listen(self):
         while self.want:
             try:
                 mic, key = self.source()
