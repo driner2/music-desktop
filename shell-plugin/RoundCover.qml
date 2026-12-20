@@ -29,7 +29,8 @@ Item {
   Image {
     id: img
     anchors.fill: parent
-    source: rc.path ? "file://" + rc.path : ""
+    // C:\a\b.jpg (Windows) -> file:///C:/a/b.jpg
+    source: rc.path ? (rc.path[0] === "/" ? "file://" : "file:///") + rc.path.replace(/\\/g, "/") : ""
     sourceSize.width: rc.decodeSize
     sourceSize.height: rc.decodeSize
     fillMode: Image.PreserveAspectCrop

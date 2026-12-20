@@ -35,6 +35,9 @@ Covers: the playing track's comes from the plugin; the neighbours' are
 extracted from their files with ffmpeg (embedded art, else cover/folder image
 beside the file) into ~/.cache/mikhail.musicbee-desktop, in a background thread.
 Exits when the shell (its parent) goes away or closes stdin.
+
+The standalone app (app/) runs it in a thread instead: Bridge(out=, inp=,
+players=) takes the lines, the command socket and the other players' class.
 """
 import base64, colorsys, hashlib, json, os, queue, select, socket, subprocess, sys, threading, time
 
@@ -43,7 +46,11 @@ CLIENT_ID = "omarchy-desktop"
 PREFIX = os.environ.get("MUSICBEE_PREFIX") or next(
     (p for p in map(os.path.expanduser, ("~/.local/share/wineprefixes/musicbee", "~/.wine"))
      if os.path.isdir(os.path.join(p, "dosdevices"))), os.path.expanduser("~/.wine"))
-CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mikhail.musicbee-desktop")
+CACHE = os.environ.get("MUSIC_DESKTOP_CACHE") or os.path.join(
+    os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mikhail.musicbee-desktop")
+FFMPEG = os.environ.get("MUSIC_DESKTOP_FFMPEG", "ffmpeg")
+# no console window flashing up for each ffmpeg run in the Windows app
+NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MAX_COVER_BYTES = 25_000_000
 NEIGHBOURS = 3
 PAGE = 200
@@ -63,9 +70,12 @@ def clip(v, n=300):
 
 
 def linux_path(win_path):
-    """C:\\users\\me\\Music\\a.mp3 -> real path through the prefix's dosdevices."""
+    """C:\\users\\me\\Music\\a.mp3 -> real path through the prefix's dosdevices
+    (on Windows itself, the path as it is)."""
     if not isinstance(win_path, str) or len(win_path) < 3 or win_path[1:3] != ":\\":
         return ""
+    if os.name == "nt":
+        return win_path if os.path.isfile(win_path) else ""
     drive = os.path.join(PREFIX, "dosdevices", win_path[0].lower() + ":")
     path = os.path.realpath(os.path.join(drive, win_path[3:].replace("\\", "/")))
     return path if os.path.isfile(path) else ""
@@ -89,9 +99,10 @@ def accent(path):
     if path in _accents:
         return _accents[path]
     try:
-        raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-frames:v", "1",
+        raw = subprocess.run([FFMPEG, "-nostdin", "-v", "error", "-i", path, "-frames:v", "1",
                               "-vf", "scale=40:40", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-                             stdin=subprocess.DEVNULL, capture_output=True, timeout=10).stdout
+                             stdin=subprocess.DEVNULL, capture_output=True, timeout=10,
+                             creationflags=NOWIN).stdout
     except (OSError, subprocess.TimeoutExpired):
         raw = b""
     if len(raw) < 300:
@@ -132,9 +143,10 @@ def palette(path):
     if path in _palettes:
         return _palettes[path]
     try:
-        raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-frames:v", "1",
+        raw = subprocess.run([FFMPEG, "-nostdin", "-v", "error", "-i", path, "-frames:v", "1",
                               "-vf", "scale=40:40", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-                             stdin=subprocess.DEVNULL, capture_output=True, timeout=10).stdout
+                             stdin=subprocess.DEVNULL, capture_output=True, timeout=10,
+                             creationflags=NOWIN).stdout
     except (OSError, subprocess.TimeoutExpired):
         raw = b""
     bins = [[0.0, 0.0, 0.0, 0.0] for _ in range(24)]
@@ -190,6 +202,8 @@ _lag = [0.0, 0]
 def audio_lag():
     """How long (ms) sound takes from the player to the ears: Bluetooth
     headphones buffer ~0.25 s. Rechecked every 10 s."""
+    if not sys.platform.startswith("linux"):
+        return 0                       # shortcut: no lag guess off PipeWire, add one if lyrics run late
     if time.monotonic() - _lag[0] > 10:
         try:
             sink = subprocess.run(["pactl", "get-default-sink"], stdin=subprocess.DEVNULL,
@@ -503,13 +517,13 @@ class Covers:
 
     def ffmpeg(self, src, art, video_stream):
         tmp = art + ".tmp.jpg"
-        args = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", src]
+        args = [FFMPEG, "-nostdin", "-v", "error", "-y", "-i", src]
         if video_stream:
             args += ["-an", "-map", "0:v:0"]
         args += ["-frames:v", "1", "-vf", "scale=256:256:force_original_aspect_ratio=increase,crop=256:256", tmp]
         try:
             ok = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                stderr=subprocess.DEVNULL, timeout=20).returncode == 0
+                                stderr=subprocess.DEVNULL, timeout=20, creationflags=NOWIN).returncode == 0
         except (OSError, subprocess.TimeoutExpired):
             ok = False
         if ok and os.path.getsize(tmp) > 0:
@@ -568,7 +582,9 @@ class Covers:
 
 
 class Bridge:
-    def __init__(self):
+    def __init__(self, out=None, inp=None, players=None):
+        self.out = out or self.print_line  # takes each JSON line
+        self.inp = inp                     # a socket the commands come on, else stdin
         self.sock = None
         self.buf = b""
         self.handshook = False
@@ -584,10 +600,23 @@ class Bridge:
         self.browse_until = 0.0
         self.order = None          # sorted list positions (cache)
         self.inbuf = b""
-        self.wake_r, self.wake_w = os.pipe()
-        self.covers = Covers(lambda: os.write(self.wake_w, b"."))
-        self.lyrics = Lyrics(lambda: os.write(self.wake_w, b"."))
-        self.mpris = Mpris(lambda: os.write(self.wake_w, b"."))
+        # a socket pair, not a pipe: select() takes only sockets on Windows
+        self.wake_r, self.wake_w = socket.socketpair()
+        self.wake_w.setblocking(False)
+        self.covers = Covers(self.wake)
+        self.lyrics = Lyrics(self.wake)
+        self.mpris = (players or Mpris)(self.wake)
+
+    def wake(self):
+        try:
+            self.wake_w.send(b".")
+        except OSError:                    # full: a wake is pending anyway
+            pass
+
+    @staticmethod
+    def print_line(line):
+        sys.stdout.write(line + "\n")
+        sys.stdout.flush()
 
     # ---------------------------------------------------------------- output
     def queue(self):
@@ -745,8 +774,7 @@ class Bridge:
         line = json.dumps(out, ensure_ascii=False)
         if line != self.last_out:
             self.last_out = line
-            sys.stdout.write(line + "\n")
-            sys.stdout.flush()
+            self.out(line)
 
     # --------------------------------------------------------------- network
     def send(self, context, data):
@@ -979,7 +1007,8 @@ class Bridge:
     # ------------------------------------------------------------------ loop
     def run(self):
         self.emit()
-        while os.getppid() == parent:
+        inp = self.inp if self.inp is not None else sys.stdin
+        while self.inp is not None or os.getppid() == parent:
             now = time.monotonic()
             if self.sock is None and now >= self.next_try:
                 self.connect()
@@ -1000,16 +1029,17 @@ class Bridge:
                     self.shift = 0
                 self.next_poll = now + 1.0
                 self.emit()
-            rlist = [sys.stdin, self.wake_r] + ([self.sock] if self.sock is not None else [])
+            rlist = [inp, self.wake_r] + ([self.sock] if self.sock is not None else [])
             ready, _, _ = select.select(rlist, [], [], 0.25)
             if self.wake_r in ready:
-                os.read(self.wake_r, 4096)
+                self.wake_r.recv(4096)
                 self.emit()                   # a neighbour cover just arrived
-            if sys.stdin in ready:
+            if inp in ready:
                 # Read the pipe ourselves: sys.stdin.readline() would buffer a
                 # burst of commands (fast scrolling) and leave all but the
                 # first waiting, unseen by select, until more input came.
-                chunk = os.read(sys.stdin.fileno(), 65536)
+                chunk = (self.inp.recv(65536) if self.inp is not None
+                         else os.read(sys.stdin.fileno(), 65536))
                 if not chunk:
                     return
                 self.inbuf += chunk

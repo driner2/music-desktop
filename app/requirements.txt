@@ -1,0 +1,15 @@
+PySide6>=6.8
+numpy
+soundcard
+imageio-ffmpeg
+certifi
+# MPRIS players on Linux (the bridge goes without them if this is missing)
+dbus-python; sys_platform == "linux"
+# the media controls on Windows
+winrt-runtime; sys_platform == "win32"
+winrt-Windows.Foundation; sys_platform == "win32"
+winrt-Windows.Foundation.Collections; sys_platform == "win32"
+winrt-Windows.Media.Control; sys_platform == "win32"
+winrt-Windows.Storage.Streams; sys_platform == "win32"
+# the window level on macOS
+pyobjc-core; sys_platform == "darwin"

@@ -129,6 +129,42 @@ variable.
 
 To remove everything, run `./uninstall.sh`.
 
+## Windows, macOS and Linux: the standalone app
+
+`app/` holds the same widgets as a standalone app (Qt, through PySide6) for
+any desktop: the centre cover with its rays and effects, the record with the
+song list, the karaoke lyrics, and the music frame. It shares its views and
+`bridge.py` with the shell plugin, so a change to either shows up in both.
+It lives in the tray (the menu bar on macOS): click the icon to show or hide
+the widgets; its menu turns on the music frame and the effects.
+
+| System | Player it follows | The rays hear the music through |
+| --- | --- | --- |
+| Windows | MusicBee with the MusicBee Remote plugin; else any player in the system's media controls (Spotify, foobar2000, Media Player, ...; not browsers) | the output's loopback, built in |
+| macOS | Music or Spotify (macOS asks once whether the app may control them) | [BlackHole](https://existential.audio/blackhole/) (free) in a Multi-Output Device; without it the rays rest |
+| Linux | MusicBee under Wine, and MPRIS players, as the plugin does | PulseAudio/PipeWire's monitor |
+
+Builds for all three come from GitHub Actions (`.github/workflows/app.yml`):
+run it by hand, or push a `v*` tag to put them on a release. To run it from
+the repo instead:
+
+```sh
+python3 -m venv app/.venv
+app/.venv/bin/pip install -r app/requirements.txt
+app/.venv/bin/python app/main.py
+```
+
+What's different from the Omarchy plugin:
+
+- The widgets sit under the other windows (on macOS, just above the desktop
+  icons) rather than on the desktop layer. **Win+D** (show desktop) hides
+  them on Windows. Under Wayland outside Omarchy they are ordinary windows:
+  there, use X11, or the shell plugin on Omarchy.
+- No hiding while a workspace has windows, no bar widget, no
+  per-effect colours and no translations (the tray menu is in English).
+- Players found through the Windows media controls can't change their volume
+  or play a song picked in the list: the media controls offer neither.
+
 ## How it works
 
 ```
@@ -137,7 +173,9 @@ PipeWire ───────────────────────�
 MusicBee "View → Desktop Mode" ─▶ ~/.local/state/mikhail.musicbee-desktop/enabled ◀── Super+Alt+M
 ```
 
-- **`shell-plugin/`** is an Omarchy shell *service* plugin.
+- **`shell-plugin/`** is an Omarchy shell *service* plugin. `DeskModel.qml` and
+  the `*View.qml` widgets are plain Qt Quick, shared with the app; the
+  `*Window.qml` files only put them on layer-shell windows.
   - `bridge.py` talks to MusicBee Remote, which provides the track, play
     state, position, cover and play queue.
   - It pulls the neighbouring songs' covers out of their files with ffmpeg,
