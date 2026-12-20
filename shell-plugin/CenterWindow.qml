@@ -31,6 +31,36 @@ PanelWindow {
     return n ? s / n : 0
   }
 
+  // A beat: the bass jumps well above its running average (cava sends 45
+  // frames a second), at most one every 180 ms. Rings and sparks start on it.
+  // cava's bass stays low in absolute terms (measured: peaks ~0.16), so
+  // everything is measured against the song's own recent peak instead.
+  signal beat(real strength)
+  property real bassAvg: 0
+  property real bassPeak: 0.02
+  property double lastBeat: 0
+  // the bass against its recent peak, 0..1: what the halo and cover pulse with
+  property real punch: 0
+  onBassChanged: {
+    var now = Date.now()
+    win.bassPeak = Math.max(win.bass, win.bassPeak * 0.996, 0.02)
+    win.punch = win.bass / win.bassPeak
+    if (win.punch > 0.55 && win.bass > win.bassAvg * 1.15 && now - win.lastBeat > 200) {
+      win.lastBeat = now
+      win.beat(win.punch)
+    }
+    win.bassAvg = win.bassAvg * 0.9 + win.bass * 0.1
+  }
+  // overall loudness against its recent peak, 0..1, for the aura
+  property real energyPeak: 0.02
+  readonly property real loud: {
+    var l = win.levels, s = 0
+    for (var i = 0; i < l.length; i++) s += l[i]
+    return l.length ? s / l.length : 0
+  }
+  onLoudChanged: win.energyPeak = Math.max(win.loud, win.energyPeak * 0.996, 0.02)
+  readonly property real energy: Math.min(1, win.loud / win.energyPeak)
+
   // set per screen by Desktop.qml
   property bool on: false
   visible: !!desk && on && !desk.restacking
@@ -67,15 +97,153 @@ PanelWindow {
     id: stage
     anchors.fill: parent
 
+    // colour aura: a big soft glow in the cover's colours, swelling with
+    // the loudness
+    Item {
+      anchors.fill: parent
+      visible: !!desk && desk.fxOn("aura")
+      opacity: 0.3 + win.energy * 0.6
+      Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+      layer.enabled: visible
+      layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64 }
+      Rectangle {
+        anchors.centerIn: parent
+        width: win.coverSize * 1.55
+        height: width
+        radius: width / 2
+        color: desk ? desk.tone(desk.fxColor("aura", desk.pal1), 0.55) : "transparent"
+      }
+      Rectangle {
+        anchors.centerIn: parent
+        anchors.horizontalCenterOffset: -win.coverSize * 0.18
+        anchors.verticalCenterOffset: -win.coverSize * 0.12
+        width: win.coverSize * 1.1
+        height: width
+        radius: width / 2
+        color: desk ? desk.tone(desk.fxColor("aura", desk.pal0), 0.5) : "transparent"
+      }
+      Rectangle {
+        anchors.centerIn: parent
+        anchors.horizontalCenterOffset: win.coverSize * 0.2
+        anchors.verticalCenterOffset: win.coverSize * 0.15
+        width: win.coverSize * 1.1
+        height: width
+        radius: width / 2
+        color: desk ? desk.tone(desk.fxColor("aura", desk.pal3), 0.5) : "transparent"
+      }
+    }
+
+    // bass rings: one spreads out from the cover on each beat (a pool of 6,
+    // reused in turn)
+    Item {
+      id: rings
+      anchors.fill: parent
+      visible: !!desk && desk.fxOn("rings")
+      property int nextRing: 0
+      Connections {
+        target: win
+        enabled: rings.visible
+        function onBeat(strength) {
+          ringRep.itemAt(rings.nextRing).fire(strength)
+          rings.nextRing = (rings.nextRing + 1) % 6
+        }
+      }
+      Repeater {
+        id: ringRep
+        model: 6
+        delegate: Rectangle {
+          id: ring
+          required property int index
+          anchors.centerIn: parent
+          width: win.coverSize
+          height: width
+          radius: width / 2
+          color: "transparent"
+          border.width: 3
+          border.color: desk ? desk.fxLight("rings") : "gold"
+          opacity: 0
+          function fire(strength) {
+            ringAnim.stop()
+            ring.border.width = 2 + strength * 4
+            ringAnim.start()
+          }
+          ParallelAnimation {
+            id: ringAnim
+            NumberAnimation { target: ring; property: "width"; from: win.coverSize + 6; to: win.width - 8; duration: 1100; easing.type: Easing.OutCubic }
+            NumberAnimation { target: ring; property: "opacity"; from: 0.85; to: 0; duration: 1100; easing.type: Easing.InQuad }
+          }
+        }
+      }
+    }
+
+    // sparks: a burst flies off the cover's rim on each beat (a pool of 48,
+    // 8 a beat)
+    Item {
+      id: sparks
+      anchors.fill: parent
+      visible: !!desk && desk.fxOn("sparks")
+      property int nextSpark: 0
+      layer.enabled: visible
+      layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowColor: desk ? desk.fxColor("sparks", desk.gold) : "gold"
+        shadowBlur: 0.6
+        shadowHorizontalOffset: 0
+        shadowVerticalOffset: 0
+        blurMax: 16
+      }
+      Connections {
+        target: win
+        enabled: sparks.visible
+        function onBeat(strength) {
+          var n = 4 + Math.round(strength * 6)
+          for (var i = 0; i < n; i++) {
+            sparkRep.itemAt(sparks.nextSpark).fire(Math.random() * 2 * Math.PI, strength)
+            sparks.nextSpark = (sparks.nextSpark + 1) % 48
+          }
+        }
+      }
+      Repeater {
+        id: sparkRep
+        model: 48
+        delegate: Rectangle {
+          id: spark
+          required property int index
+          property real angle: 0
+          property real dist: 0
+          width: 4
+          height: 4
+          radius: 2
+          color: desk ? desk.fxLight("sparks") : "gold"
+          opacity: 0
+          x: sparks.width / 2 + Math.cos(angle) * dist - width / 2
+          y: sparks.height / 2 + Math.sin(angle) * dist - height / 2
+          function fire(a, strength) {
+            sparkAnim.stop()
+            spark.angle = a
+            spark.width = spark.height = 3 + Math.random() * 3
+            sparkFly.to = win.rayStart + 40 + strength * win.rayMax + Math.random() * 30
+            sparkAnim.start()
+          }
+          ParallelAnimation {
+            id: sparkAnim
+            NumberAnimation { id: sparkFly; target: spark; property: "dist"; from: win.coverSize / 2; duration: 900; easing.type: Easing.OutQuad }
+            NumberAnimation { target: spark; property: "opacity"; from: 1; to: 0; duration: 900; easing.type: Easing.InQuad }
+          }
+        }
+      }
+    }
+
     // soft gold halo behind the cover
     Rectangle {
+      visible: !!desk && desk.fxOn("halo")
       anchors.centerIn: parent
       width: win.coverSize + 20
       height: width
       radius: width / 2
       color: "transparent"
       border.width: 6
-      border.color: desk ? desk.tone(desk.gold, 0.35 + win.bass * 0.4) : "transparent"
+      border.color: desk ? desk.tone(desk.fxColor("halo", desk.gold), 0.3 + win.punch * 0.6) : "transparent"
       layer.enabled: true
       layer.effect: MultiEffect {
         blurEnabled: true
@@ -88,6 +256,7 @@ PanelWindow {
     Item {
       id: rays
       anchors.fill: parent
+      visible: !!desk && desk.fxOn("rays")
 
       // the ring of rays turns while a song plays (a constant spin, so it
       // runs even with animations turned off)
@@ -97,12 +266,12 @@ PanelWindow {
         duration: 20000
         loops: Animation.Infinite
         running: true
-        paused: !(win.desk && win.desk.playing)
+        paused: !(win.desk && win.desk.playing && win.desk.fxOn("spin") && rays.visible)
       }
       layer.enabled: true
       layer.effect: MultiEffect {
         shadowEnabled: true
-        shadowColor: desk ? desk.gold : "gold"
+        shadowColor: desk ? desk.fxColor("rays", desk.gold) : "gold"
         shadowBlur: 0.7
         shadowHorizontalOffset: 0
         shadowVerticalOffset: 0
@@ -134,8 +303,8 @@ PanelWindow {
             y: -win.rayStart - height
             Behavior on height { NumberAnimation { duration: Style.duration(80); easing.type: Easing.OutCubic } }
             gradient: Gradient {
-              GradientStop { position: 0.0; color: desk ? desk.tone(desk.goldLight, 0.35) : "transparent" }
-              GradientStop { position: 1.0; color: desk ? desk.goldLight : "gold" }
+              GradientStop { position: 0.0; color: desk ? desk.tone(desk.fxLight("rays"), 0.35) : "transparent" }
+              GradientStop { position: 1.0; color: desk ? desk.fxLight("rays") : "gold" }
             }
           }
         }
@@ -149,7 +318,7 @@ PanelWindow {
       width: win.coverSize
       height: win.coverSize
       // no breathing under the text: scaling would blur it
-      scale: win.lyricsShown ? 1 : 1 + win.bass * 0.035
+      scale: win.lyricsShown || !(desk && desk.fxOn("breathe")) ? 1 : 1 + win.punch * 0.05
       Behavior on scale { NumberAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic } }
 
       RoundCover {

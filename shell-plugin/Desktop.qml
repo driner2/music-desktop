@@ -111,6 +111,33 @@ Item {
     onLoaded: root.frame = text().trim() === "1"
   }
 
+  // Effects on or off, written by the Settings app (Sound > MusicBee desktop
+  // effects): {"rays": false, ...}. A missing name means on.
+  property var fx: ({})
+  function fxOn(name) { return root.fx[name] !== false }
+  // An effect's own colour ("color_<name>": "#rrggbb"), else the cover's
+  // (fallback). fxLight is the lighter tint the rays, rings and sparks use.
+  function fxColor(name, fallback) {
+    var c = String(root.fx["color_" + name] || "")
+    return /^#[0-9a-fA-F]{6}$/.test(c) ? Qt.color(c) : fallback
+  }
+  function fxLight(name) {
+    var c = String(root.fx["color_" + name] || "")
+    return /^#[0-9a-fA-F]{6}$/.test(c) ? Qt.tint(Qt.color(c), Qt.rgba(1, 1, 1, 0.3)) : root.goldLight
+  }
+
+  FileView {
+    path: root.stateDir + "/effects.json"
+    printErrors: false
+    watchChanges: true
+    onFileChanged: reload()
+    onLoaded: {
+      try { var d = JSON.parse(text()); root.fx = d && typeof d === "object" ? d : {} }
+      catch (e) { root.fx = {} }
+    }
+    onLoadFailed: root.fx = {}
+  }
+
   FileView {
     path: root.stateDir + "/hide-on-windows"
     printErrors: false

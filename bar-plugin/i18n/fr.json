@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "Seulement sur cet espace ; ils reviennent quand il est vide",
   "language": "Langue",
   "auto": "Automatique",
-  "settings": "Paramètres"
+  "settings": "Paramètres",
+  "effects": "Effets",
+  "fx_rays": "Rayons",
+  "fx_spin": "Rayons tournants",
+  "fx_halo": "Halo",
+  "fx_breathe": "Pochette qui respire",
+  "fx_rings": "Anneaux de basses",
+  "fx_sparks": "Étincelles",
+  "fx_aura": "Aura colorée",
+  "fx_frame": "Cadre d'écran",
+  "fx_cover": "Pochette"
 }

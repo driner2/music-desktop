@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "仅限该工作区；工作区为空时恢复",
   "language": "语言",
   "auto": "自动",
-  "settings": "设置"
+  "settings": "设置",
+  "effects": "效果",
+  "fx_rays": "光线",
+  "fx_spin": "旋转光线",
+  "fx_halo": "光晕",
+  "fx_breathe": "呼吸封面",
+  "fx_rings": "低音光环",
+  "fx_sparks": "火花",
+  "fx_aura": "彩色光环",
+  "fx_frame": "屏幕边框",
+  "fx_cover": "封面"
 }

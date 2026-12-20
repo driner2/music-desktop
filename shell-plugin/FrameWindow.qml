@@ -40,7 +40,7 @@ PanelWindow {
   readonly property real bassSwell: win.bass * win.maxLen * 1.3
   // the same colour as the rays and the record round the cover (the cover's
   // main colour); it fades along with them on a song change
-  readonly property var cols: desk ? [desk.gold, desk.gold, desk.gold, desk.gold] : ["gold", "gold", "gold", "gold"]
+  readonly property var cols: { var c = desk ? desk.fxColor("frame", desk.gold) : "gold"; return [c, c, c, c] }
 
   function mix(a, b, t) {
     return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1)

@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "Només en aquest escriptori; tornen quan és buit",
   "language": "Idioma",
   "auto": "Automàtic",
-  "settings": "Configuració"
+  "settings": "Configuració",
+  "effects": "Efectes",
+  "fx_rays": "Raigs",
+  "fx_spin": "Raigs que giren",
+  "fx_halo": "Halo",
+  "fx_breathe": "Portada que respira",
+  "fx_rings": "Anells de greus",
+  "fx_sparks": "Espurnes",
+  "fx_aura": "Aura de color",
+  "fx_frame": "Marc de pantalla",
+  "fx_cover": "Portada"
 }

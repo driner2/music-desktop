@@ -12,5 +12,15 @@
   "hideOnWindowsHint": "Solo in quell'area di lavoro; tornano quando è vuota",
   "language": "Lingua",
   "auto": "Automatica",
-  "settings": "Impostazioni"
+  "settings": "Impostazioni",
+  "effects": "Effetti",
+  "fx_rays": "Raggi",
+  "fx_spin": "Raggi rotanti",
+  "fx_halo": "Alone",
+  "fx_breathe": "Copertina che respira",
+  "fx_rings": "Anelli dei bassi",
+  "fx_sparks": "Scintille",
+  "fx_aura": "Aura di colore",
+  "fx_frame": "Cornice dello schermo",
+  "fx_cover": "Copertina"
 }
