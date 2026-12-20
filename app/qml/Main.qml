@@ -22,6 +22,13 @@ DeskModel {
     function onLevels(line) { root.applyLevels(line) }
   }
 
+  // the tray icon's popup
+  Panel { id: panel; desk: root }
+  Connections {
+    target: backend
+    function onPanelRequested(icon, area) { panel.openAt(icon, area) }
+  }
+
   Instantiator {
     model: Qt.application.screens
 

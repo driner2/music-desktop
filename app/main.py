@@ -9,6 +9,7 @@ shared), hosted by plain Qt instead of the shell:
 
 Run from the repo: app/.venv/bin/python app/main.py (see app/README.md).
 """
+import faulthandler
 import json
 import os
 import socket
@@ -22,12 +23,9 @@ sys.path.insert(0, os.path.join(BASE, "shell-plugin"))
 from PySide6.QtCore import QObject, QRect, QSettings, QStandardPaths, QUrl, Property, Signal, Slot, qInstallMessageHandler
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication, QIcon, QPainter, QPixmap
 from PySide6.QtQml import QQmlApplicationEngine
-from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 APP = "Music Desktop"
-# the centre widget's effects, as the Omarchy bar widget names them
-EFFECTS = [("rays", "Rays"), ("spin", "Turning rays"), ("halo", "Halo"), ("breathe", "Breathing cover"),
-           ("rings", "Bass rings"), ("sparks", "Sparks"), ("aura", "Colour aura")]
 
 
 def setup_log():
@@ -38,6 +36,7 @@ def setup_log():
     path = os.path.join(folder, "log.txt")
     sys.stdout = sys.stderr = open(path, "w", buffering=1, encoding="utf-8")
     qInstallMessageHandler(lambda mode, context, message: print(message))
+    faulthandler.enable(sys.stderr)          # a native crash leaves its trace here too
     print(APP, "starting;", sys.platform, "; log:", path)
     return path
 
@@ -69,6 +68,7 @@ class Backend(QObject):
     frameChanged = Signal()
     fxChanged = Signal()
     listeningChanged = Signal()
+    panelRequested = Signal(QRect, QRect)   # the tray icon, the screen area round it
 
     def __init__(self):
         super().__init__()
@@ -127,12 +127,20 @@ class Backend(QObject):
 
     fx = Property("QVariantMap", get_fx, notify=fxChanged)
 
-    def set_effect(self, name, on):
+    @Slot(str, bool)
+    def setEffect(self, name, on):
+        self.change_fx(name, None if on else False)    # a missing name means on
+
+    @Slot(str, str)
+    def setEffectColor(self, name, color):
+        self.change_fx("color_" + name, color or None)  # none: the cover's
+
+    def change_fx(self, key, value):
         fx = dict(self._fx)
-        if on:
-            fx.pop(name, None)               # a missing name means on
+        if value is None:
+            fx.pop(key, None)
         else:
-            fx[name] = False
+            fx[key] = value
         self._fx = fx
         self.settings.setValue("effects", json.dumps(fx))
         self.fxChanged.emit()
@@ -179,41 +187,24 @@ def tray_icon():
     return QIcon(pix)
 
 
-def make_tray(app, backend):
-    menu = QMenu()
-
-    def check(text, on, act):
-        a = menu.addAction(text) if not isinstance(act, QMenu) else act.addAction(text)
-        a.setCheckable(True)
-        a.setChecked(on)
-        return a
-
-    shown = check("Show on the desktop", backend.enabled, menu)
-    shown.toggled.connect(backend.set_enabled)
-    backend.enabledChanged.connect(lambda: shown.setChecked(backend.enabled))
-    frame = check("Music frame round the screen", backend.frame, menu)
-    frame.toggled.connect(backend.set_frame)
-    backend.frameChanged.connect(lambda: frame.setChecked(backend.frame))
-    effects = menu.addMenu("Effects")
-    for name, label in EFFECTS:
-        a = check(label, backend.fx.get(name) is not False, effects)
-        a.toggled.connect(lambda on, n=name: backend.set_effect(n, on))
-    menu.addSeparator()
-    menu.addAction("Quit", app.quit)
-
+def make_tray(backend):
+    """The tray icon; a click (either button) opens the popup (Panel.qml)."""
     tray = QSystemTrayIcon(tray_icon())
     tray.setToolTip(APP)
-    tray.setContextMenu(menu)
-    # a plain click turns the widgets on and off (the menu is on right-click)
-    tray.activated.connect(lambda why: why == QSystemTrayIcon.Trigger and backend.set_enabled(not backend.enabled))
+
+    def open_panel(_reason):
+        icon = tray.geometry()
+        screen = QGuiApplication.screenAt(icon.center()) or QGuiApplication.primaryScreen()
+        backend.panelRequested.emit(icon, screen.availableGeometry())
+    tray.activated.connect(open_panel)
     tray.show()
     # the first time: say where it is, since nothing shows until music plays
     settings = QSettings()
     if not settings.value("greeted", False, bool):
         settings.setValue("greeted", True)
         tray.showMessage(APP, "Running here in the tray. The widgets appear on the desktop "
-                              "while music plays; right-click this icon for the menu.")
-    return tray, menu
+                              "while music plays; click this icon for the player and settings.")
+    return tray
 
 
 def main():
@@ -237,7 +228,7 @@ def main():
     if not engine.rootObjects():
         print("The widgets' QML failed to load (see above)")
         sys.exit(1)
-    tray = make_tray(app, backend)  # noqa: F841 (kept alive)
+    tray = make_tray(backend)  # noqa: F841 (kept alive)
     print("running; the log is", log)
     sys.exit(app.exec())
 
