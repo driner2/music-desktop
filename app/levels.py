@@ -97,6 +97,8 @@ class Levels:
                 pass
             inp.close()
             self.proc.join()
+            if self.proc.exitcode == 0:       # it gave up on purpose (no sound system) and said why
+                break
             if self.want:
                 print("audio: the listener stopped (exit code %s); restarting it" % self.proc.exitcode)
                 time.sleep(2)
