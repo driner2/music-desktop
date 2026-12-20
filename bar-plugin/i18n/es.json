@@ -1,0 +1,15 @@
+{
+  "nothingPlaying": "%1 — no suena nada",
+  "play": "Reproducir",
+  "pause": "Pausa",
+  "stop": "Detener",
+  "previous": "Anterior",
+  "next": "Siguiente",
+  "openApp": "Abrir %1",
+  "desktopWidgets": "Widgets en el escritorio",
+  "desktopWidgetsHint": "El disco y los rayos en el escritorio",
+  "hideOnWindows": "Ocultar con ventanas abiertas",
+  "hideOnWindowsHint": "Solo en ese escritorio; vuelven cuando está vacío",
+  "language": "Idioma",
+  "auto": "Auto"
+}

@@ -2,7 +2,7 @@
 
 Desktop widgets for [MusicBee](https://getmusicbee.com) running under Wine on
 [Omarchy](https://omarchy.org), and for any other player that speaks MPRIS
-(Spotify, Firefox, Chromium, VLC, mpv, Strawberry, ...): MusicBee comes first,
+(Spotify, VLC, mpv, Strawberry, ...; not browsers, whose videos aren't music): MusicBee comes first,
 another player takes over while it plays and MusicBee does not. The song list
 round the record shows the player's queue when it shares one (MPRIS
 TrackList: VLC, for one), else the songs it has played (kept across restarts); clicking one plays it.
@@ -50,19 +50,41 @@ Lyrics: MusicBee's own lyrics when they are timed (LRC), else timed lyrics from
 [LRCLIB](https://lrclib.net) (free, no key; only the artist, title and length
 are sent, and each song is looked up once, cached in
 `~/.cache/mikhail.musicbee-desktop/lyrics`), else MusicBee's plain lyrics,
-which then move at the song's pace.
+which then move at the song's pace. The line being sung lights up word by word,
+timed to what you hear (Bluetooth headphones' delay included).
 
 The song list re-reads MusicBee's queue every 20 seconds, so songs added to
 it show up even when MusicBee doesn't announce them. A cover is read again
 when the song's file is newer than the cached copy, so new artwork shows
 after you edit the tags.
 
+## Bar widget
+
+A small icon on the bar for whatever is playing: MusicBee's bee, or the other
+player's own icon (Spotify, VLC, ...) while that one plays and MusicBee doesn't.
+It follows players the same way as the desktop widgets, browsers excepted.
+
+| Do this | What happens |
+|---|---|
+| Click | A popup with the cover, the song, a progress bar you can click, and the controls |
+| Right-click | Play / pause |
+| Middle-click | Next song |
+| Scroll | Previous / next song |
+
+The popup also turns the desktop widgets on and off, and sets the
+**language**: *Auto* follows Omarchy's (Setup → Region → Language), or pick
+English, Русский or Español. The choice is kept in
+`~/.local/state/mikhail.musicbee/language`. To add a language, copy
+`bar-plugin/i18n/en.json` to `<code>.json`, translate the values, and add the
+code to `languages` in `Panel.qml`. The desktop widgets show no words of their
+own, so they need no translation; lyrics come in the song's language.
+
 ## Requirements
 
 - Omarchy, with its Quickshell-based shell.
 - MusicBee under Wine, with the [MusicBee Remote](https://mbrc.kelsos.net)
   plugin (`mb_remote.dll`) listening on its default port, 3000.
-- `python3`, `ffmpeg`, `cava` and `jq`: `omarchy pkg add ffmpeg cava jq`
+- `python3`, `ffmpeg`, `cava`, `jq` and `socat` (the bar widget): `omarchy pkg add ffmpeg cava jq socat`
 - `qt6-5compat` for the music frame's fade (installed with Omarchy).
 
 ## Install
@@ -70,15 +92,16 @@ after you edit the tags.
 ```sh
 git clone https://github.com/driner2/music-desktop
 cd music-desktop
-./install.sh            # add --no-keybind to skip Super+Alt+M
+./install.sh            # --no-keybind skips Super+Alt+M, --no-bar the bar widget
 ```
 
-The installer does four things:
+The installer does five things:
 
 1. It copies the shell plugin to `~/.config/omarchy/plugins/mikhail.musicbee-desktop`.
 2. It turns the plugin on in `~/.config/omarchy/shell.json`, backing the file up first.
-3. It binds <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
-4. It puts the MusicBee menu plugin into MusicBee's `Plugins` folder.
+3. It copies the bar widget to `~/.config/omarchy/plugins/mikhail.musicbee` and puts it on the bar.
+4. It binds <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd>.
+5. It puts the MusicBee menu plugin into MusicBee's `Plugins` folder.
 
 Restart MusicBee to get **View → Desktop Mode**. If it doesn't show up, enable
 the plugin under Preferences → Plugins.

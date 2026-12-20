@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bridge between the MusicBee desktop widgets and the MusicBee Remote plugin
 (mbrc, protocol 4, 127.0.0.1:3000). Any other player that speaks MPRIS
-(Spotify, browsers, VLC, mpv, ...) is followed too, when MusicBee is closed
+(Spotify, VLC, mpv, ...; never browsers) is followed too, when MusicBee is closed
 or not playing while it plays: the same fields; the song list is its queue
 when it shares one (MPRIS TrackList), else the songs it has played.
 
@@ -186,6 +186,21 @@ def save_accents():
         pass
 
 
+_lag = [0.0, 0]
+def audio_lag():
+    """How long (ms) sound takes from the player to the ears: Bluetooth
+    headphones buffer ~0.25 s. Rechecked every 10 s."""
+    if time.monotonic() - _lag[0] > 10:
+        try:
+            sink = subprocess.run(["pactl", "get-default-sink"], stdin=subprocess.DEVNULL,
+                                  capture_output=True, text=True, timeout=2).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            sink = ""
+        # shortcut: fixed guesses, not measured; tune here if lyrics run early/late
+        _lag[:] = [time.monotonic(), 100 if sink.startswith("bluez_") else 0]
+    return _lag[1]
+
+
 class Lyrics:
     """Timed (LRC) lyrics from LRCLIB (lrclib.net, free, no key), fetched in
     one worker thread and cached in CACHE/lyrics ("" = none found). Only the
@@ -231,8 +246,9 @@ class Lyrics:
                 continue
             hits = [h for h in found if isinstance(h, dict) and isinstance(h.get("syncedLyrics"), str)
                     and h["syncedLyrics"].strip()] if isinstance(found, list) else []
-            if dur > 0:                    # the version closest in length
-                hits.sort(key=lambda h: abs((h.get("duration") or 0) - dur))
+            # same artist first, then the version closest in length
+            hits.sort(key=lambda h: (str(h.get("artistName", "")).lower() != artist.lower(),
+                                     abs((h.get("duration") or 0) - dur) if dur > 0 else 0))
             text = hits[0]["syncedLyrics"][:20000] if hits else ""
             try:
                 with open(path, "w", encoding="utf-8") as fh:
@@ -244,7 +260,7 @@ class Lyrics:
 
 
 class Mpris:
-    """Any other player (Spotify, browsers, VLC, mpv, ...) through MPRIS on
+    """Any other player (Spotify, VLC, mpv, ...; not browsers) through MPRIS on
     D-Bus, polled once a second: the playing one, else a paused one."""
 
     PRE = "org.mpris.MediaPlayer2."
@@ -252,6 +268,15 @@ class Mpris:
     PROPS = "org.freedesktop.DBus.Properties"
     PATH = "/org/mpris/MediaPlayer2"
     TRACKLIST = "org.mpris.MediaPlayer2.TrackList"
+    # Browsers (and web apps, which run in Chromium) play videos, not music:
+    # never followed. Chrome, Brave and Edge register as "chromium" too.
+    BROWSERS = ("firefox", "chromium", "chrome", "brave", "vivaldi", "opera",
+                "edge", "librewolf", "zen", "floorp", "waterfox", "epiphany",
+                "falkon", "qutebrowser", "plasma-browser-integration")
+
+    def is_browser(self, name):
+        first = str(name)[len(self.PRE):].split(".")[0].lower()
+        return any(first.startswith(b) for b in self.BROWSERS)
 
     def __init__(self, on_ready):
         self.on_ready = on_ready
@@ -277,7 +302,7 @@ class Mpris:
                 self.dbus, self.bus = dbus, dbus.SessionBus()
             best, rank, bp = None, -1, None
             for n in self.bus.list_names():
-                if not str(n).startswith(self.PRE):
+                if not str(n).startswith(self.PRE) or self.is_browser(n):
                     continue
                 try:
                     p = self.props(n)
@@ -696,7 +721,7 @@ class Bridge:
                    "accent": accent(s["cover"]), "palette": palette(s["cover"]),
                    "pos": s["pos"], "total": s["total"], "shuffle": "off", "repeat": "None",
                    "volume": s["volume"], "prev": prev, "next": nxt,
-                   "rows": self.rows(), "browsing": self.shift != 0}
+                   "rows": self.rows(), "browsing": self.shift != 0, "lag": audio_lag()}
         else:
             s = self.state
             prev, nxt = self.neighbours()
@@ -716,7 +741,7 @@ class Bridge:
                    "shuffle": s.get("shuffle", "off"), "repeat": s.get("repeat", "None"),
                    "volume": s.get("volume", -1),
                    "prev": prev, "next": nxt,
-                   "rows": self.rows(), "browsing": self.shift != 0}
+                   "rows": self.rows(), "browsing": self.shift != 0, "lag": audio_lag()}
         line = json.dumps(out, ensure_ascii=False)
         if line != self.last_out:
             self.last_out = line

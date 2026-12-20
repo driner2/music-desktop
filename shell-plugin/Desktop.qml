@@ -154,6 +154,7 @@ Item {
   property string lyrics: ""
   property real pos: 0
   property real total: 0
+  property real lag: 0          // ms the sound reaches the ears after the player's position
   property string shuffle: "off"
   property string repeat: "None"
   // MusicBee's own volume 0..100, -1 while unknown
@@ -208,6 +209,7 @@ Item {
     }
     root.pos = Number(d.pos) || 0
     root.total = Number(d.total) || 0
+    root.lag = Math.max(0, Math.min(1000, Number(d.lag) || 0))
     root.shuffle = String(d.shuffle || "off")
     root.repeat = String(d.repeat || "None")
     var vol = Number(d.volume)
