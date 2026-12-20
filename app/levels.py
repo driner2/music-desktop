@@ -57,27 +57,66 @@ class Shaper:
 
 
 class Levels:
+    """Listens in a child process: soundcard can crash on Windows (an access
+    violation inside it, seen with a wireless headset), and then only the
+    child dies; this restarts it."""
+
     def __init__(self, emit):
         self.emit = emit                      # takes each line; "" when stopped
         self.want = False
-        self.go = threading.Event()
+        self.proc = None
         self.thread = None
 
     def set_running(self, on):
         self.want = on
         if not on:
             self.emit("")                     # the rays rest at once
-            return
-        self.go.set()
-        if self.thread is None:
+            proc = self.proc
+            if proc is not None:
+                proc.kill()                   # no listening while nothing plays
+        elif self.thread is None or not self.thread.is_alive():
             self.thread = threading.Thread(target=self.run, daemon=True)
             self.thread.start()
+
+    def run(self):
+        import multiprocessing as mp
+        ctx = mp.get_context("spawn")         # never fork a process with Qt's threads in it
+        while self.want:
+            inp, out = ctx.Pipe(duplex=False)
+            self.proc = ctx.Process(target=child, args=(out,), daemon=True)
+            self.proc.start()
+            out.close()
+            try:
+                while True:
+                    line = inp.recv()
+                    if line.startswith("audio:"):
+                        print(line)
+                    elif self.want:
+                        self.emit(line)
+            except (EOFError, OSError):       # the child ended
+                pass
+            inp.close()
+            self.proc.join()
+            if self.want:
+                print("audio: the listener stopped (exit code %s); restarting it" % self.proc.exitcode)
+                time.sleep(2)
+        self.proc = None
+
+
+def child(conn):
+    """The child process: listens until the parent kills it."""
+    Listener(conn.send).run()
+
+
+class Listener:
+    def __init__(self, send):
+        self.send = send
 
     def log(self, msg):
         """Says what the audio does, once per change (in the app's log)."""
         if msg != getattr(self, "said", None):
             self.said = msg
-            print("audio:", msg)
+            self.send("audio: " + msg)
 
     @staticmethod
     def source():
@@ -91,22 +130,16 @@ class Levels:
         return sc.get_microphone(out.name, include_loopback=True), out.id
 
     def run(self):
-        """One thread for the app's whole life: on Windows soundcard sets COM up
-        (itself: doing it first breaks it) in the thread that imports it, and
-        it must be used from that thread only."""
+        """soundcard sets COM up itself on Windows (doing it first breaks it)."""
         warnings.filterwarnings("ignore", message="data discontinuity")   # harmless, and every block
+        if len(sys.argv) < 2:
+            sys.argv.append("")               # soundcard names itself from argv[1] after "-c"
         try:
             import soundcard  # noqa: F401
         except Exception as e:
             self.log("can't use the sound system: %r; the rays rest" % e)
             return
         while True:
-            self.go.wait()
-            self.go.clear()
-            self.listen()
-
-    def listen(self):
-        while self.want:
             try:
                 mic, key = self.source()
                 if mic is None:
@@ -126,17 +159,21 @@ class Levels:
                 shape = Shaper(rate)
                 try:
                     check = time.monotonic() + 5
-                    while self.want:
+                    while True:
                         levels = shape(rec.record(numframes=BLOCK))
-                        if self.want:
-                            self.emit(";".join(str(int(v * 1000)) for v in levels))
+                        self.send(";".join(str(int(v * 1000)) for v in levels))
                         if time.monotonic() > check:      # another output (headphones plugged in)?
                             check = time.monotonic() + 5
                             if self.source()[1] != key:
                                 break
                 finally:
                     rec.__exit__(None, None, None)
-            except Exception as e:                # no sound device, or it went away
+            except (BrokenPipeError, EOFError, OSError) as e:
+                if isinstance(e, (BrokenPipeError, EOFError)):
+                    return                    # the app is gone
+                self.log("stopped: %r" % e)
+                time.sleep(2)
+            except Exception as e:            # no sound device, or it went away
                 self.log("stopped: %r" % e)
                 time.sleep(2)
 

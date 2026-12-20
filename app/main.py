@@ -10,6 +10,7 @@ shared), hosted by plain Qt instead of the shell:
 Run from the repo: app/.venv/bin/python app/main.py (see app/README.md).
 """
 import faulthandler
+import multiprocessing
 import json
 import os
 import socket
@@ -84,6 +85,8 @@ class Backend(QObject):
         self._listening = False
         self.layer = desktop_layer.Layer()
         self.audio = levels.Levels(self.levels.emit)
+        if os.environ.get("MUSIC_DESKTOP_LISTEN"):   # CI: listen without music playing
+            self.audio.set_running(True)
         # commands go to the bridge's thread over a socket pair, which its
         # select() loop waits on
         self.cmd_out, cmd_in = socket.socketpair()
@@ -208,6 +211,7 @@ def make_tray(backend):
 
 
 def main():
+    multiprocessing.freeze_support()     # the audio listener's child process (levels.py)
     app = QApplication(sys.argv)
     app.setApplicationName(APP)
     app.setOrganizationName("music-desktop")

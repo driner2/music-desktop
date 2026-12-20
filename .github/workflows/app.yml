@@ -26,20 +26,9 @@ jobs:
         run: (sudo apt-get update || true) && sudo apt-get install -y libdbus-1-dev libglib2.0-dev pkg-config
       - run: pip install -r app/requirements.txt pyinstaller
       - run: python app/levels.py
-      - name: The audio thread sets the sound system up without errors or a crash
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          cd app
-          python -X faulthandler - <<'PY' | tee audio.log
-          import time, levels
-          l = levels.Levels(lambda line: None)
-          for _ in range(2):                  # start, stop, start again: the same thread
-              l.set_running(True); time.sleep(3); l.set_running(False); time.sleep(1)
-          print("thread alive:", l.thread.is_alive())
-          PY
-          grep -q "thread alive: True" audio.log
-          ! grep -q "can't use the sound system" audio.log
+      - name: The audio listener runs in a child process that may crash
+        if: runner.os != 'Linux'              # Linux runners have no sound server
+        run: python app/audio_check.py
       - run: pyinstaller --noconfirm app/music-desktop.spec
       - name: Linux libraries Qt needs to start
         if: runner.os == 'Linux'
@@ -48,6 +37,7 @@ jobs:
         shell: bash
         env:
           QT_QPA_PLATFORM: offscreen
+          MUSIC_DESKTOP_LISTEN: "1"          # start the audio listener without music
         run: |
           case "${{ runner.os }}" in
             Windows) exe="dist/Music Desktop/Music Desktop.exe"; log="$APPDATA/music-desktop/Music Desktop/log.txt" ;;
@@ -60,6 +50,10 @@ jobs:
           cat "$log" || echo "no log at $log"
           kill -0 "$pid"                      # it is still running
           grep -q "^running" "$log"           # and got as far as the event loop
+          if [[ "${{ runner.os }}" != Linux ]]; then
+            grep -q "^audio: " "$log"         # the listener's child process ran in the built app
+            ! grep -q "listener stopped" "$log"
+          fi
           if [[ "${{ runner.os }}" == Windows ]]; then taskkill //F //IM "Music Desktop.exe"; else kill "$pid"; fi
       - name: Pack
         shell: bash
