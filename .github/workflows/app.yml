@@ -26,6 +26,7 @@ jobs:
         run: (sudo apt-get update || true) && sudo apt-get install -y libdbus-1-dev libglib2.0-dev pkg-config
       - run: pip install -r app/requirements.txt pyinstaller
       - run: python app/levels.py
+      - run: python app/bridge_check.py
       - name: The audio listener runs in a child process that may crash
         if: runner.os != 'Linux'              # Linux runners have no sound server
         run: python app/audio_check.py
@@ -64,11 +65,20 @@ jobs:
             macOS)   ditto -c -k --keepParent "Music Desktop.app" "../music-desktop-macos.zip" ;;
             Linux)   tar czf "../music-desktop-linux.tar.gz" "Music Desktop" ;;
           esac
+      - name: MusicBee Remote, the unmodified official build, to download next to the app
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o musicbee-remote-plugin.zip https://github.com/musicbeeremote/mbrc-plugin/releases/download/v1.5.0/musicbee_remote_1.5.0.zip
+          echo "bd48001d61a5c6c3b3bb2da26f1926063d5807a002f797cb6253c0beded4f6e5aef40a4cb8f4c4e43d256bea82c438d8043853dcce2124981898ff821848e012  musicbee-remote-plugin.zip" | sha512sum -c
       - uses: actions/upload-artifact@v4
         with:
           name: music-desktop-${{ runner.os }}
-          path: music-desktop-*.*
+          path: |
+            music-desktop-*.*
+            musicbee-remote-plugin.zip
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: music-desktop-*.*
+          files: |
+            music-desktop-*.*
+            musicbee-remote-plugin.zip

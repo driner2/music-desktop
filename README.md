@@ -4,11 +4,13 @@
 
 **Windows:** download [music-desktop-windows.zip](https://github.com/driner2/music-desktop/releases/latest/download/music-desktop-windows.zip),
 unzip it anywhere and run `Music Desktop.exe`. If Windows warns about an
-unknown app, click *More info → Run anyway*. With MusicBee, also add its
-[MusicBee Remote](https://mbrc.kelsos.net) plugin (MusicBee: *Edit →
-Preferences → Plugins → Add Plugin*, then restart MusicBee): without it the
-app still follows MusicBee, but has no song list, covers of the next songs
-or volume.
+unknown app, click *More info → Run anyway*.
+
+**With MusicBee, also add its plugin:** download
+[musicbee-remote-plugin.zip](https://github.com/driner2/music-desktop/releases/latest/download/musicbee-remote-plugin.zip),
+don't unzip it, and pick it in MusicBee under *Edit → Preferences → Plugins →
+Add Plugin*, then restart MusicBee. Without it the app still follows MusicBee,
+but has no song list, covers of the next songs or volume.
 
 **macOS:** download [music-desktop-macos.zip](https://github.com/driner2/music-desktop/releases/latest/download/music-desktop-macos.zip),
 unzip it, move *Music Desktop* to Applications, and the first time
@@ -126,8 +128,9 @@ own, so they need no translation; lyrics come in the song's language.
 ## Requirements
 
 - Omarchy, with its Quickshell-based shell.
-- MusicBee under Wine, with the [MusicBee Remote](https://mbrc.kelsos.net)
-  plugin (`mb_remote.dll`) listening on its default port, 3000.
+- MusicBee under Wine, with the MusicBee Remote plugin
+  ([download](https://github.com/driner2/music-desktop/releases/latest/download/musicbee-remote-plugin.zip)) listening on its default port, 3000. Unzip it into
+  MusicBee's `Plugins` folder.
 - `python3`, `ffmpeg`, `cava`, `jq` and `socat` (the bar widget): `omarchy pkg add ffmpeg cava jq socat`
 - `qt6-5compat` for the music frame's fade (installed with Omarchy).
 
@@ -163,9 +166,10 @@ To remove everything, run `./uninstall.sh`.
 any desktop: the centre cover with its rays and effects, the record with the
 song list, the karaoke lyrics, and the music frame. It shares its views and
 `bridge.py` with the shell plugin, so a change to either shows up in both.
-It lives in the tray (the menu bar on macOS): click the icon for a popup with
-the playing song and its controls, the widgets and the music frame on and off,
-and every effect on and off with its colour.
+It lives in the tray (the menu bar on macOS): click the icon for a popup like
+the bar widget's, with the playing song and its controls. Its gear opens the
+settings: the widgets on and off, every effect with its colour, and the
+language (the same 15).
 
 | System | Player it follows | The rays hear the music through |
 | --- | --- | --- |
@@ -190,7 +194,7 @@ What's different from the Omarchy plugin:
   them on Windows. Under Wayland outside Omarchy they are ordinary windows:
   there, use X11, or the shell plugin on Omarchy.
 - No hiding while a workspace has windows (the widgets are under them
-  anyway), no bar widget, and no translations (the popup is in English).
+  anyway), and no bar widget.
 - Players found through the Windows media controls can't change their volume
   or play a song picked in the list: the media controls offer neither.
 
@@ -239,3 +243,8 @@ installed copy directly. The shell reloads it.
 MIT, see [LICENSE](LICENSE). MusicBee and MusicBee Remote belong to their
 authors. `MusicBeeInterface.cs` is downloaded at build time and isn't part of
 this repository.
+
+`musicbee-remote-plugin.zip` on the releases page is the official, unmodified
+[MusicBee Remote 1.5.0](https://github.com/musicbeeremote/mbrc-plugin/releases/tag/v1.5.0)
+by its authors, under the GPL v3 (the licence is in the zip); its source code is
+[here](https://github.com/musicbeeremote/mbrc-plugin/tree/v1.5.0).

@@ -127,7 +127,7 @@ if [[ -n $plugins ]]; then
   echo "Restart MusicBee, then use View > Desktop Mode (enable it under Preferences > Plugins if needed)"
   if [[ ! -f $plugins/mb_remote.dll ]]; then
     say "MusicBee Remote (mb_remote.dll) isn't in that folder"
-    echo "The widgets read MusicBee through it: get it from https://mbrc.kelsos.net and keep its port at 3000"
+    echo "The widgets read MusicBee through it: unzip https://github.com/driner2/music-desktop/releases/latest/download/musicbee-remote-plugin.zip there and keep its port at 3000"
   fi
 else
   say "MusicBee's Plugins folder wasn't found"
