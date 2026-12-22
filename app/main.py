@@ -93,7 +93,8 @@ class Backend(QObject):
         self._player = None
         self.line.connect(self.note_player)
         b = bridge.Bridge(out=self.line.emit, inp=cmd_in, players=players.for_platform())
-        threading.Thread(target=b.run, daemon=True).start()
+        # started once the QML listens: a paused player reports only once
+        self.start = threading.Thread(target=b.run, daemon=True).start
 
     def note_player(self, line):
         """Logs each change of the player followed (or that there is none)."""
@@ -232,6 +233,7 @@ def main():
     if not engine.rootObjects():
         print("The widgets' QML failed to load (see above)")
         sys.exit(1)
+    backend.start()
     tray = make_tray(backend)  # noqa: F841 (kept alive)
     print("running; the log is", log)
     sys.exit(app.exec())

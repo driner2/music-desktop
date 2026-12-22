@@ -604,6 +604,7 @@ class Bridge:
         # a socket pair, not a pipe: select() takes only sockets on Windows
         self.wake_r, self.wake_w = socket.socketpair()
         self.wake_w.setblocking(False)
+        self.dialled = queue.Queue()       # connect()'s result: a socket, or None
         self.covers = Covers(self.wake)
         self.lyrics = Lyrics(self.wake)
         self.mpris = (players or Mpris)(self.wake)
@@ -788,9 +789,21 @@ class Bridge:
             return False
 
     def connect(self):
-        try:
-            s = socket.create_connection((HOST, PORT), timeout=2)
-        except OSError:
+        """Dials in a thread: Windows takes 2 s to refuse a connection, and the
+        buttons must not wait for it when MusicBee Remote is missing."""
+        self.next_try = float("inf")          # until this attempt is over
+
+        def dial():
+            try:
+                s = socket.create_connection((HOST, PORT), timeout=2)
+            except OSError:
+                s = None
+            self.dialled.put(s)
+            self.wake()
+        threading.Thread(target=dial, daemon=True).start()
+
+    def connected(self, s):
+        if s is None:
             self.next_try = time.monotonic() + 2
             self.emit()
             return
@@ -1035,6 +1048,8 @@ class Bridge:
             ready, _, _ = select.select(rlist, [], [], 0.25)
             if self.wake_r in ready:
                 self.wake_r.recv(4096)
+                if not self.dialled.empty():
+                    self.connected(self.dialled.get())
                 self.emit()                   # a neighbour cover just arrived
             if inp in ready:
                 # Read the pipe ourselves: sys.stdin.readline() would buffer a
